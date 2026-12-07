@@ -13,7 +13,7 @@
 <body class="dashboard-body">
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <div class="dashboard-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+    <aside class="sidebar" id="sidebar" class="sidebar" aria-label="Navegação principal">
       <a class="sidebar-brand" href="./" aria-label="Luisi, início do painel">
         <span class="brand-sun" aria-hidden="true"><span>☼</span></span>
         <span><strong>Luisi</strong><small>Sempre ao seu lado</small></span>
@@ -49,9 +49,9 @@
         <div class="page-heading"><div><h2 id="overview-title">Resumo de hoje</h2><p>Acompanhe o que merece sua atenção.</p></div><span class="date-label">Ambiente de demonstração</span></div>
         <div class="stats-grid" aria-label="Indicadores de demonstração">
           <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="urgent" aria-label="Abrir mensagens urgentes, 3 conversas"><span class="stat-top"><span>Urgentes</span><span class="stat-symbol" aria-hidden="true">!</span></span><strong class="stat-number">03</strong><span class="stat-foot">Precisam de atenção <span class="card-arrow" aria-hidden="true">↗</span></span></a>
-          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="unread" aria-label="Abrir mensagens não lidas, 8 conversas"><span class="stat-top"><span>Não lidas</span><span class="stat-symbol" aria-hidden="true">✉</span></span><strong class="stat-number">08</strong><span class="stat-foot">Aguardando visualização <span class="card-arrow" aria-hidden="true">↗</span></span></a>
-          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="waiting" aria-label="Abrir mensagens aguardando retorno, 5 conversas"><span class="stat-top"><span>Aguardando</span><span class="stat-symbol" aria-hidden="true">◷</span></span><strong class="stat-number">05</strong><span class="stat-foot">Precisam de retorno <span class="card-arrow" aria-hidden="true">↗</span></span></a>
-          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="resolved" aria-label="Abrir mensagens resolvidas, 24 conversas"><span class="stat-top"><span>Resolvidas</span><span class="stat-symbol" aria-hidden="true">✓</span></span><strong class="stat-number">24</strong><span class="stat-foot">Conversas encerradas <span class="card-arrow" aria-hidden="true">↗</span></span></a>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="unread" aria-label="Abrir mensagens não lidas, 4 conversas"><span class="stat-top"><span>Não lidas</span><span class="stat-symbol" aria-hidden="true">✉</span></span><strong class="stat-number">04</strong><span class="stat-foot">Aguardando visualização <span class="card-arrow" aria-hidden="true">↗</span></span></a>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="waiting" aria-label="Abrir mensagens aguardando retorno, 3 conversas"><span class="stat-top"><span>Aguardando</span><span class="stat-symbol" aria-hidden="true">◷</span></span><strong class="stat-number">03</strong><span class="stat-foot">Precisam de retorno <span class="card-arrow" aria-hidden="true">↗</span></span></a>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="resolved" aria-label="Abrir mensagens resolvidas, 2 conversas"><span class="stat-top"><span>Resolvidas</span><span class="stat-symbol" aria-hidden="true">✓</span></span><strong class="stat-number">02</strong><span class="stat-foot">Conversas encerradas <span class="card-arrow" aria-hidden="true">↗</span></span></a>
         </div>
         <div class="content-grid">
           <section class="panel" aria-labelledby="recent-title">
@@ -83,8 +83,54 @@
       </section>
 
       <section class="page-section" data-section="messages" aria-labelledby="messages-title">
-        <div class="page-heading"><div><h2 id="messages-title">Central de mensagens</h2><p>Um espaço para acompanhar o histórico de conversas.</p></div></div>
-        <div class="panel"><div class="panel-header"><h3 id="messages-filter-title">Todas as conversas</h3><button class="text-link" id="clear-message-filter" type="button" data-clear-filter hidden>Limpar filtro</button></div><p class="filter-description" id="messages-filter-description" role="status" aria-live="polite">Exibindo todas as conversas de demonstração.</p><div class="empty-state">A lista real de mensagens, com filtros aplicados aos dados e histórico de cada contato, será implementada na próxima etapa. Por enquanto, este painel confirma a navegação e o filtro selecionado.</div></div>
+        <div class="page-heading">
+          <div><h2 id="messages-title">Central de mensagens</h2><p>Encontre conversas, acompanhe o histórico e escolha como atender.</p></div>
+          <span class="date-label">Modo de demonstração</span>
+        </div>
+        <div class="inbox-toolbar">
+          <label class="search-field"><span class="sr-only">Buscar contato ou mensagem</span><span aria-hidden="true">⌕</span><input id="conversation-search" type="search" placeholder="Buscar contato ou mensagem..." autocomplete="off"></label>
+          <label class="filter-select-label"><span class="sr-only">Filtrar conversas</span><select id="conversation-filter">
+            <option value="all">Todas as conversas</option>
+            <option value="urgent">Urgentes</option>
+            <option value="unread">Não lidas</option>
+            <option value="waiting">Aguardando retorno</option>
+            <option value="resolved">Resolvidas</option>
+          </select></label>
+        </div>
+        <div class="inbox-layout">
+          <section class="inbox-list-panel" aria-label="Lista de conversas">
+            <div class="inbox-list-heading"><strong id="conversation-count">Conversas</strong><span id="conversation-count-detail">8 no total</span></div>
+            <div id="conversation-items" class="inbox-items" aria-live="polite"></div>
+          </section>
+          <section class="thread-panel" aria-label="Conversa selecionada" aria-live="polite">
+            <div id="thread-empty" class="thread-empty">
+              <span class="thread-empty-icon" aria-hidden="true">☼</span>
+              <h3>Suas conversas ficam aqui</h3>
+              <p>Selecione uma pessoa na lista para visualizar as mensagens e gerenciar o atendimento.</p>
+            </div>
+            <div id="thread-content" class="thread-content" hidden>
+              <header class="thread-header">
+                <div class="thread-person">
+                  <span id="thread-avatar" class="contact-avatar">AS</span>
+                  <div><h3 id="thread-name">Contato</h3><p id="thread-subtitle">Conversa</p></div>
+                </div>
+                <div class="thread-header-actions">
+                  <button id="thread-resolve" class="secondary-button" type="button">Encerrar</button>
+                  <button id="thread-mode" class="secondary-button" type="button">Assumir</button>
+                </div>
+              </header>
+              <div id="thread-tags" class="thread-tags"></div>
+              <div id="thread-messages" class="thread-messages" aria-label="Histórico de mensagens"></div>
+              <form id="reply-form" class="reply-form">
+                <label class="sr-only" for="reply-input">Escreva uma resposta de demonstração</label>
+                <textarea id="reply-input" rows="2" placeholder="Escreva uma resposta de teste..." required></textarea>
+                <button class="primary-button" type="submit">Adicionar resposta</button>
+              </form>
+              <p class="thread-demo-note">Simulação local: as respostas não são enviadas pelo WhatsApp e desaparecem ao recarregar a página.</p>
+            </div>
+          </section>
+        </div>
+        <p id="inbox-feedback" class="inbox-feedback" role="status" aria-live="polite">Selecione uma conversa para começar. Tudo aqui é demonstrativo.</p>
       </section>
       <section class="page-section" data-section="contacts" aria-labelledby="contacts-title">
         <div class="page-heading"><div><h2 id="contacts-title">Contatos</h2><p>Organize pessoas importantes e seus marcadores.</p></div></div>
