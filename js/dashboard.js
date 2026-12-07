@@ -15,55 +15,248 @@ const pageNames = {
   settings: "Configurações"
 };
 
-const messageFilters = {
-  urgent: { title: "Mensagens urgentes", description: "Filtro selecionado: conversas marcadas como urgentes." },
-  unread: { title: "Mensagens não lidas", description: "Filtro selecionado: conversas que ainda não foram visualizadas." },
-  waiting: { title: "Mensagens aguardando retorno", description: "Filtro selecionado: conversas que precisam de uma resposta." },
-  resolved: { title: "Mensagens resolvidas", description: "Filtro selecionado: conversas encerradas ou resolvidas." }
-};
+const demoConversations = [
+  { id: "ana", name: "Ana Souza", initials: "AS", color: "", urgency: "urgent", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Faculdade", messages: [
+    { from: "contact", text: "Oii! Tudo bem? Você consegue me ajudar com uma dúvida sobre o trabalho?", time: "14:20" },
+    { from: "contact", text: "Preciso entregar ainda hoje.", time: "14:32" }
+  ]},
+  { id: "pedro", name: "Pedro Lima", initials: "PL", color: "copper", urgency: "normal", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Trabalho", messages: [
+    { from: "contact", text: "Enviei os arquivos que você pediu.", time: "13:48" }
+  ]},
+  { id: "marina", name: "Marina Costa", initials: "MC", color: "gold", urgency: "calm", unread: false, needsReply: true, status: "open", mode: "manual", category: "Amigos", messages: [
+    { from: "contact", text: "Quando puder, me chama! Queria combinar uma coisa com você.", time: "12:15" },
+    { from: "owner", text: "Claro! Assim que eu terminar aqui te respondo.", time: "12:40" }
+  ]},
+  { id: "rafael", name: "Rafael Alves", initials: "RA", color: "", urgency: "normal", unread: false, needsReply: true, status: "open", mode: "manual", category: "Pessoal", messages: [
+    { from: "contact", text: "Estou aguardando seu retorno sobre aquele assunto.", time: "Ontem" }
+  ]},
+  { id: "beatriz", name: "Beatriz Melo", initials: "BM", color: "gold", urgency: "urgent", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Família", messages: [
+    { from: "contact", text: "Luis, pode falar comigo assim que possível?", time: "11:06" }
+  ]},
+  { id: "gabriel", name: "Gabriel Rocha", initials: "GR", color: "copper", urgency: "urgent", unread: false, needsReply: true, status: "open", mode: "automatic", category: "Faculdade", messages: [
+    { from: "contact", text: "A apresentação mudou de horário. Precisamos alinhar isso.", time: "10:42" }
+  ]},
+  { id: "carol", name: "Carolina Dias", initials: "CD", color: "", urgency: "normal", unread: true, needsReply: false, status: "resolved", mode: "automatic", category: "Compromissos", messages: [
+    { from: "contact", text: "Obrigada pela ajuda! Deu tudo certo.", time: "Ontem" },
+    { from: "owner", text: "Que bom! Fico feliz em ajudar.", time: "Ontem" }
+  ]},
+  { id: "lucas", name: "Lucas Martins", initials: "LM", color: "copper", urgency: "calm", unread: false, needsReply: false, status: "resolved", mode: "automatic", category: "Outros", messages: [
+    { from: "contact", text: "Perfeito, era só isso mesmo. Valeu!", time: "Segunda" },
+    { from: "owner", text: "Por nada! Até mais.", time: "Segunda" }
+  ]}
+];
 
-function showPage(page, filter = null) {
-  pageSections.forEach((section) => {
-    section.classList.toggle("is-active", section.dataset.section === page);
+let activeConversationId = null;
+let activeFilter = "all";
+const urgencyLabels = { urgent: "Urgente", normal: "Normal", calm: "Sem pressa" };
+const urgencyClasses = { urgent: "pill-urgent", normal: "pill-normal", calm: "pill-calm" };
+
+const inboxList = document.querySelector("#conversation-items");
+const inboxSearch = document.querySelector("#conversation-search");
+const inboxFilter = document.querySelector("#conversation-filter");
+const inboxCount = document.querySelector("#conversation-count");
+const inboxCountDetail = document.querySelector("#conversation-count-detail");
+const inboxFeedback = document.querySelector("#inbox-feedback");
+
+function getConversation(id) {
+  return demoConversations.find((conversation) => conversation.id === id);
+}
+
+function matchesFilter(conversation, filter) {
+  if (filter === "urgent") return conversation.urgency === "urgent" && conversation.status !== "resolved";
+  if (filter === "unread") return conversation.unread;
+  if (filter === "waiting") return conversation.needsReply && conversation.status !== "resolved";
+  if (filter === "resolved") return conversation.status === "resolved";
+  return true;
+}
+
+function renderInbox() {
+  if (!inboxList) return;
+  const query = (inboxSearch?.value || "").trim().toLocaleLowerCase("pt-BR");
+  const filtered = demoConversations.filter((conversation) => {
+    const text = conversation.messages.map((message) => message.text).join(" ").toLocaleLowerCase("pt-BR");
+    const matchesSearch = !query || conversation.name.toLocaleLowerCase("pt-BR").includes(query) || text.includes(query);
+    return matchesSearch && matchesFilter(conversation, activeFilter);
   });
 
-  navLinks.forEach((link) => {
-    if (link.dataset.page === page && !link.hasAttribute("data-filter")) {
-      link.setAttribute("aria-current", "page");
-    } else {
-      link.removeAttribute("aria-current");
-    }
-  });
+  if (inboxCount) inboxCount.textContent = activeFilter === "all" ? "Conversas" : ({
+    urgent: "Urgentes", unread: "Não lidas", waiting: "Aguardando retorno", resolved: "Resolvidas"
+  }[activeFilter] || "Conversas");
+  if (inboxCountDetail) inboxCountDetail.textContent = `${filtered.length} de ${demoConversations.length}`;
 
-  if (pageTitle) pageTitle.textContent = pageNames[page] || "Painel";
-
-  if (page === "messages") {
-    const selectedFilter = messageFilters[filter];
-    if (filterTitle) filterTitle.textContent = selectedFilter?.title || "Todas as conversas";
-    if (filterDescription) {
-      filterDescription.textContent = selectedFilter?.description || "Exibindo todas as conversas de demonstração.";
-    }
-    if (clearFilterButton) clearFilterButton.hidden = !selectedFilter;
+  if (!filtered.length) {
+    inboxList.innerHTML = '<p class="inbox-no-results">Nenhuma conversa encontrada com esses critérios.</p>';
+    return;
   }
 
+  inboxList.innerHTML = filtered.map((conversation) => {
+    const lastMessage = conversation.messages[conversation.messages.length - 1];
+    const time = lastMessage?.time || "";
+    const unread = conversation.unread ? '<span class="unread-dot" aria-label="Não lida"></span>' : "";
+    const urgency = `<span class="pill ${urgencyClasses[conversation.urgency]}">${urgencyLabels[conversation.urgency]}</span>`;
+    return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}">
+      <span class="contact-avatar ${conversation.color}">${conversation.initials}</span>
+      <span class="inbox-preview"><strong>${conversation.name}</strong><span>${lastMessage?.text || "Sem mensagens"}</span></span>
+      <span class="inbox-item-meta"><time>${time}</time>${urgency}${unread}</span>
+    </button>`;
+  }).join("");
+
+  inboxList.querySelectorAll("[data-conversation-id]").forEach((button) => {
+    button.addEventListener("click", () => selectConversation(button.dataset.conversationId));
+  });
+}
+
+function renderThread() {
+  const conversation = getConversation(activeConversationId);
+  const empty = document.querySelector("#thread-empty");
+  const content = document.querySelector("#thread-content");
+  if (!conversation) {
+    if (empty) empty.hidden = false;
+    if (content) content.hidden = true;
+    return;
+  }
+
+  if (empty) empty.hidden = true;
+  if (content) content.hidden = false;
+  document.querySelector("#thread-avatar").className = `contact-avatar ${conversation.color}`;
+  document.querySelector("#thread-avatar").textContent = conversation.initials;
+  document.querySelector("#thread-name").textContent = conversation.name;
+  document.querySelector("#thread-subtitle").textContent = conversation.category;
+  document.querySelector("#thread-mode").textContent = conversation.mode === "manual" ? "Reativar automático" : "Assumir conversa";
+  document.querySelector("#thread-resolve").textContent = conversation.status === "resolved" ? "Reabrir" : "Encerrar";
+  document.querySelector("#thread-tags").innerHTML = `
+    <span class="pill ${urgencyClasses[conversation.urgency]}">${urgencyLabels[conversation.urgency]}</span>
+    <span class="pill pill-calm">${conversation.category}</span>
+    <span class="pill ${conversation.mode === "manual" ? "pill-manual" : "pill-normal"}">${conversation.mode === "manual" ? "Atendimento manual" : "Automático"}</span>
+    ${conversation.status === "resolved" ? '<span class="pill pill-calm">Resolvida</span>' : ""}
+    ${conversation.needsReply ? '<span class="pill pill-normal">Aguardando retorno</span>' : ""}
+  `;
+  const messages = document.querySelector("#thread-messages");
+  messages.innerHTML = conversation.messages.map((message) => `
+    <div class="message-bubble ${message.from === "owner" ? "outgoing" : ""}">
+      ${escapeHtml(message.text)}
+      <time>${message.from === "owner" ? "Você" : conversation.name} · ${message.time}</time>
+    </div>
+  `).join("");
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[character]));
+}
+
+function selectConversation(id) {
+  activeConversationId = id;
+  const conversation = getConversation(id);
+  if (conversation) conversation.unread = false;
+  renderInbox();
+  renderThread();
+  updateDashboardCounts();
+  if (inboxFeedback && conversation) inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada. Ao abrir, ela foi marcada como lida.`;
+}
+
+function updateDashboardCounts() {
+  const counts = {
+    urgent: demoConversations.filter((item) => item.urgency === "urgent" && item.status !== "resolved").length,
+    unread: demoConversations.filter((item) => item.unread).length,
+    waiting: demoConversations.filter((item) => item.needsReply && item.status !== "resolved").length,
+    resolved: demoConversations.filter((item) => item.status === "resolved").length
+  };
+  const selectors = {
+    urgent: '[data-filter="urgent"] .stat-number',
+    unread: '[data-filter="unread"] .stat-number',
+    waiting: '[data-filter="waiting"] .stat-number',
+    resolved: '[data-filter="resolved"] .stat-number'
+  };
+  Object.entries(counts).forEach(([key, count]) => {
+    const element = document.querySelector(selectors[key]);
+    if (element) element.textContent = String(count).padStart(2, "0");
+    const card = document.querySelector(`[data-filter="${key}"]`);
+    if (card) card.setAttribute("aria-label", `Abrir mensagens: ${card.querySelector(".stat-top span").textContent}, ${count} conversas`);
+  });
+}
+
+function setMessageFilter(filter) {
+  activeFilter = ["urgent", "unread", "waiting", "resolved"].includes(filter) ? filter : "all";
+  if (inboxFilter) inboxFilter.value = activeFilter;
+  renderInbox();
+  if (filterTitle) filterTitle.textContent = ({
+    urgent: "Mensagens urgentes", unread: "Mensagens não lidas",
+    waiting: "Mensagens aguardando retorno", resolved: "Mensagens resolvidas"
+  }[activeFilter] || "Todas as conversas");
+  if (filterDescription) filterDescription.textContent = activeFilter === "all"
+    ? "Exibindo todas as conversas de demonstração."
+    : `Filtro aplicado: ${filterTitle.textContent.toLocaleLowerCase("pt-BR")}.`;
+  if (clearFilterButton) clearFilterButton.hidden = activeFilter === "all";
+}
+
+function showPage(page, filter = null) {
+  pageSections.forEach((section) => section.classList.toggle("is-active", section.dataset.section === page));
+  navLinks.forEach((link) => {
+    if (link.dataset.page === page && !link.hasAttribute("data-filter")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  if (pageTitle) pageTitle.textContent = pageNames[page] || "Painel";
+  if (page === "messages") setMessageFilter(filter || "all");
   sidebar?.classList.remove("is-open");
   menuButton?.setAttribute("aria-expanded", "false");
 }
 
-navLinks.forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    showPage(link.dataset.page, link.dataset.filter || null);
-  });
+navLinks.forEach((link) => link.addEventListener("click", (event) => {
+  event.preventDefault();
+  showPage(link.dataset.page, link.dataset.filter || null);
+}));
+clearFilterButton?.addEventListener("click", () => setMessageFilter("all"));
+inboxFilter?.addEventListener("change", () => setMessageFilter(inboxFilter.value));
+inboxSearch?.addEventListener("input", renderInbox);
+
+document.querySelector("#thread-mode")?.addEventListener("click", () => {
+  const conversation = getConversation(activeConversationId);
+  if (!conversation) return;
+  conversation.mode = conversation.mode === "manual" ? "automatic" : "manual";
+  renderThread();
+  renderInbox();
+  if (inboxFeedback) inboxFeedback.textContent = conversation.mode === "manual"
+    ? `Você assumiu a conversa com ${conversation.name}. A automação está pausada apenas para este contato.`
+    : `A automação foi reativada para ${conversation.name}.`;
 });
 
-clearFilterButton?.addEventListener("click", () => showPage("messages"));
+document.querySelector("#thread-resolve")?.addEventListener("click", () => {
+  const conversation = getConversation(activeConversationId);
+  if (!conversation) return;
+  conversation.status = conversation.status === "resolved" ? "open" : "resolved";
+  if (conversation.status === "resolved") conversation.needsReply = false;
+  renderThread();
+  renderInbox();
+  updateDashboardCounts();
+  if (inboxFeedback) inboxFeedback.textContent = conversation.status === "resolved"
+    ? `Conversa com ${conversation.name} encerrada na demonstração.`
+    : `Conversa com ${conversation.name} reaberta na demonstração.`;
+});
+
+document.querySelector("#reply-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const conversation = getConversation(activeConversationId);
+  const input = document.querySelector("#reply-input");
+  const text = input?.value.trim();
+  if (!conversation || !text) return;
+  conversation.messages.push({ from: "owner", text, time: "Agora" });
+  conversation.needsReply = false;
+  conversation.status = "open";
+  if (conversation.mode !== "manual") conversation.mode = "manual";
+  input.value = "";
+  renderThread();
+  renderInbox();
+  updateDashboardCounts();
+  if (inboxFeedback) inboxFeedback.textContent = "Resposta adicionada ao histórico de demonstração. Nenhuma mensagem foi enviada.";
+});
 
 menuButton?.addEventListener("click", () => {
   const isOpen = sidebar?.classList.toggle("is-open") ?? false;
   menuButton.setAttribute("aria-expanded", String(isOpen));
 });
-
 document.addEventListener("click", (event) => {
   if (window.matchMedia("(max-width: 720px)").matches &&
       sidebar?.classList.contains("is-open") &&
@@ -73,11 +266,12 @@ document.addEventListener("click", (event) => {
     menuButton?.setAttribute("aria-expanded", "false");
   }
 });
-
 document.querySelectorAll("[data-demo-action]").forEach((button) => {
   button.addEventListener("click", () => {
-    const message = button.dataset.demoAction;
     const feedback = document.querySelector("#demo-feedback");
-    if (feedback) feedback.textContent = message;
+    if (feedback) feedback.textContent = button.dataset.demoAction;
   });
 });
+
+renderInbox();
+updateDashboardCounts();
