@@ -209,6 +209,10 @@ function renderCategoryManager() {
         if (categoryFeedback) categoryFeedback.textContent = "O nome da categoria não pode ficar vazio.";
         return;
       }
+      if (cleanName.length > 30) {
+        if (categoryFeedback) categoryFeedback.textContent = "Use no máximo 30 caracteres para o nome da categoria.";
+        return;
+      }
       if (contactCategories.some((item) => item.toLocaleLowerCase("pt-BR") === cleanName.toLocaleLowerCase("pt-BR") && item !== oldName)) {
         if (categoryFeedback) categoryFeedback.textContent = "Já existe uma categoria com esse nome.";
         return;
