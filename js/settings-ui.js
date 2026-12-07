@@ -24,6 +24,8 @@
     const automation = settings.automation || {};
 
     displayName.value = profile.displayName || "";
+    const greeting = document.getElementById("dashboard-greeting");
+    if (greeting) greeting.textContent = profile.displayName ? `Olá, ${profile.displayName}! Aqui está o resumo das suas conversas.` : "Olá! Aqui está o resumo das suas conversas.";
     afterHours.value = automation.afterHours || "polite";
     consecutive.value = automation.consecutiveMessages || "append";
     manualMode.value = automation.manualMode || "pause";
@@ -86,7 +88,8 @@
     saveButton.textContent = "Salvando...";
     showFeedback("Salvando suas preferências...");
     try {
-      await window.luisiUserSettings.save(patch);
+      const saved = await window.luisiUserSettings.save(patch);
+      applySnapshot(saved);
       showFeedback("Preferências salvas na sua conta.");
     } catch (error) {
       console.error("Luisi settings UI save:", error);
