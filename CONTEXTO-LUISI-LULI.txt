@@ -402,3 +402,18 @@ Ajuste final dos dados fictícios da central:
 - 3 conversas aguardando retorno.
 - 2 conversas resolvidas.
 Os cards da Visão geral são recalculados pelo JavaScript com base nos registros em memória e nas ações feitas durante a sessão.
+
+
+==================================================
+14. CATEGORIAS E IMPORTÂNCIA DOS CONTATOS — PROTÓTIPO
+==================================================
+
+A Central de mensagens agora permite editar, para cada contato:
+- Favorito: alternância independente.
+- Importância: Sem classificação, Prioritário ou VIP.
+- Categoria: Faculdade, Trabalho, Família, Amigos, Compromissos, Pessoal ou Outros.
+
+A área Contatos lista os contatos e permite filtrar Todos, Favoritos, Prioritários e VIP. O botão Abrir conversa leva à conversa correspondente.
+A conversa também mostra as marcações do contato.
+Regra de produto preservada: urgência classifica a mensagem; Favorito/Prioritário/VIP classificam o contato. Uma marcação VIP não torna mensagens automaticamente urgentes.
+Limites: alterações ainda são mantidas somente em memória durante a sessão e são reiniciadas ao recarregar. As categorias ainda usam uma lista inicial fixa; criação/edição de categorias personalizadas e persistência virão com a próxima camada de dados.
