@@ -62,7 +62,84 @@ const contactsFilter = document.querySelector("#contacts-filter");
 const contactPriorityLabels = { none: "Sem classificação", priority: "Prioritário", vip: "VIP" };
 const defaultContactCategories = ["Faculdade", "Trabalho", "Família", "Amigos", "Compromissos", "Pessoal", "Outros"];
 let contactCategories = [...defaultContactCategories];
+let categoryRecords = [];
+let categoryUserId = null;
+let categoryLoadInProgress = false;
 const categoryList = document.querySelector("#category-list");
+const categorySupabase = window.luisiSupabase;
+
+function categoryErrorMessage(error) {
+  if (error?.code === "23505") return "Já existe uma categoria com esse nome.";
+  if (error?.code === "42501" || error?.code === "PGRST301") return "O acesso às categorias foi bloqueado. Confira as permissões da sua conta.";
+  if (error?.message?.toLowerCase().includes("fetch")) return "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.";
+  return "Não foi possível salvar as categorias. Tente novamente.";
+}
+
+async function loadCategoriesForUser(expectedUserId) {
+  if (!categorySupabase || categoryLoadInProgress) return;
+  categoryLoadInProgress = true;
+  try {
+    const { data: authData, error: authError } = await categorySupabase.auth.getUser();
+    if (authError) throw authError;
+    const user = authData?.user;
+    if (!user || user.id !== expectedUserId) return;
+
+    const { data, error } = await categorySupabase
+      .from("categories")
+      .select("id, name")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+
+    let rows = data || [];
+    if (rows.length === 0) {
+      const initialRows = defaultContactCategories.map((name) => ({ name, user_id: user.id }));
+      const { data: inserted, error: insertError } = await categorySupabase
+        .from("categories")
+        .insert(initialRows)
+        .select("id, name");
+      if (insertError && insertError.code !== "23505") throw insertError;
+      if (inserted?.length) {
+        rows = inserted;
+      } else {
+        const { data: refreshed, error: refreshError } = await categorySupabase
+          .from("categories")
+          .select("id, name")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: true });
+        if (refreshError) throw refreshError;
+        rows = refreshed || [];
+      }
+    }
+
+    categoryUserId = user.id;
+    categoryRecords = rows;
+    contactCategories = rows.map((row) => row.name);
+    renderCategoryManager();
+    renderContacts();
+    renderThread();
+    if (categoryFeedback) categoryFeedback.textContent = "Categorias sincronizadas com sua conta.";
+  } catch (error) {
+    console.error("Luisi categories load:", error);
+    if (categoryFeedback) categoryFeedback.textContent = categoryErrorMessage(error);
+  } finally {
+    categoryLoadInProgress = false;
+  }
+}
+
+categorySupabase?.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    categoryUserId = null;
+    categoryRecords = [];
+    contactCategories = [...defaultContactCategories];
+    renderCategoryManager();
+    renderContacts();
+    return;
+  }
+  if (session?.user && ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event)) {
+    queueMicrotask(() => loadCategoriesForUser(session.user.id));
+  }
+});
 const categoryForm = document.querySelector("#category-form");
 const categoryInput = document.querySelector("#new-category-name");
 const categoryFeedback = document.querySelector("#category-feedback");
@@ -199,9 +276,15 @@ function renderCategoryManager() {
       </div>
     </div>
   `).join("");
+
   categoryList.querySelectorAll("[data-rename-category]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const oldName = button.dataset.renameCategory;
+      const record = categoryRecords.find((item) => item.name === oldName);
+      if (!record || !categoryUserId) {
+        if (categoryFeedback) categoryFeedback.textContent = "Aguarde a sincronização das categorias e tente novamente.";
+        return;
+      }
       const nextName = window.prompt(`Novo nome para "${oldName}":`, oldName);
       if (nextName === null) return;
       const cleanName = nextName.trim();
@@ -217,27 +300,63 @@ function renderCategoryManager() {
         if (categoryFeedback) categoryFeedback.textContent = "Já existe uma categoria com esse nome.";
         return;
       }
-      contactCategories = contactCategories.map((item) => item === oldName ? cleanName : item);
-      demoConversations.forEach((contact) => { if (contact.category === oldName) contact.category = cleanName; });
-      renderCategoryManager();
-      renderContacts();
-      renderThread();
-      if (categoryFeedback) categoryFeedback.textContent = `Categoria "${oldName}" renomeada para "${cleanName}".`;
+
+      button.disabled = true;
+      try {
+        const { data, error } = await categorySupabase
+          .from("categories")
+          .update({ name: cleanName })
+          .eq("id", record.id)
+          .eq("user_id", categoryUserId)
+          .select("id, name")
+          .single();
+        if (error) throw error;
+        categoryRecords = categoryRecords.map((item) => item.id === record.id ? data : item);
+        contactCategories = categoryRecords.map((item) => item.name);
+        demoConversations.forEach((contact) => { if (contact.category === oldName) contact.category = cleanName; });
+        renderCategoryManager();
+        renderContacts();
+        renderThread();
+        if (categoryFeedback) categoryFeedback.textContent = `Categoria "${oldName}" renomeada para "${cleanName}" e sincronizada.`;
+      } catch (error) {
+        console.error("Luisi category rename:", error);
+        if (categoryFeedback) categoryFeedback.textContent = categoryErrorMessage(error);
+        button.disabled = false;
+      }
     });
   });
+
   categoryList.querySelectorAll("[data-delete-category]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const name = button.dataset.deleteCategory;
-      const inUse = demoConversations.some((contact) => contact.category === name);
-      if (inUse) {
-        if (categoryFeedback) categoryFeedback.textContent = `Não é possível excluir "${name}" porque ela está atribuída a um ou mais contatos. Reclassifique esses contatos primeiro.`;
+      const record = categoryRecords.find((item) => item.name === name);
+      if (!record || !categoryUserId) {
+        if (categoryFeedback) categoryFeedback.textContent = "Aguarde a sincronização das categorias e tente novamente.";
         return;
       }
-      if (!window.confirm(`Excluir a categoria "${name}"?`)) return;
-      contactCategories = contactCategories.filter((item) => item !== name);
-      renderCategoryManager();
-      renderContacts();
-      if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" excluída.`;
+      if (!window.confirm(`Excluir a categoria "${name}"? Os contatos de demonstração que usam essa categoria serão reclassificados localmente.`)) return;
+
+      button.disabled = true;
+      try {
+        const { error } = await categorySupabase
+          .from("categories")
+          .delete()
+          .eq("id", record.id)
+          .eq("user_id", categoryUserId);
+        if (error) throw error;
+        categoryRecords = categoryRecords.filter((item) => item.id !== record.id);
+        contactCategories = categoryRecords.map((item) => item.name);
+        const fallback = contactCategories[0] || "Sem categoria";
+        demoConversations.forEach((contact) => { if (contact.category === name) contact.category = fallback; });
+        renderCategoryManager();
+        renderContacts();
+        renderThread();
+        if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" excluída. Os dados fictícios foram ajustados apenas nesta demonstração.`;
+      } catch (error) {
+        console.error("Luisi category delete:", error);
+        if (categoryFeedback) categoryFeedback.textContent = categoryErrorMessage(error);
+        button.disabled = false;
+      }
     });
   });
 }
@@ -351,18 +470,50 @@ document.querySelector("#contact-category")?.addEventListener("change", (event) 
   if (inboxFeedback) inboxFeedback.textContent = `Categoria de ${contact.name} alterada para ${contact.category}.`;
 });
 contactsFilter?.addEventListener("change", renderContacts);
-categoryForm?.addEventListener("submit", (event) => {
+categoryForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = categoryInput?.value.trim();
   if (!name) return;
+  if (!categoryUserId || !categorySupabase) {
+    if (categoryFeedback) categoryFeedback.textContent = "Aguarde a conexão com sua conta antes de adicionar uma categoria.";
+    return;
+  }
+  if (name.length > 30) {
+    if (categoryFeedback) categoryFeedback.textContent = "Use no máximo 30 caracteres para o nome da categoria.";
+    return;
+  }
   if (contactCategories.some((item) => item.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
     if (categoryFeedback) categoryFeedback.textContent = "Essa categoria já existe.";
     return;
   }
-  contactCategories.push(name);
-  categoryInput.value = "";
-  renderCategoryManager();
-  if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" adicionada.`;
+
+  const submitButton = categoryForm.querySelector('button[type="submit"]');
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Salvando...";
+  }
+  try {
+    const { data, error } = await categorySupabase
+      .from("categories")
+      .insert({ name, user_id: categoryUserId })
+      .select("id, name")
+      .single();
+    if (error) throw error;
+    categoryRecords.push(data);
+    contactCategories = categoryRecords.map((item) => item.name);
+    categoryInput.value = "";
+    renderCategoryManager();
+    renderContacts();
+    if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" adicionada e salva na sua conta.`;
+  } catch (error) {
+    console.error("Luisi category create:", error);
+    if (categoryFeedback) categoryFeedback.textContent = categoryErrorMessage(error);
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Adicionar categoria";
+    }
+  }
 });
 
 document.querySelector("#thread-mode")?.addEventListener("click", () => {
