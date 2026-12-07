@@ -16,31 +16,31 @@ const pageNames = {
 };
 
 const demoConversations = [
-  { id: "ana", name: "Ana Souza", initials: "AS", color: "", urgency: "urgent", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Faculdade", messages: [
+  { id: "ana", name: "Ana Souza", initials: "AS", color: "", urgency: "urgent", unread: true, needsReply: true, favorite: true, priority: "vip", status: "open", mode: "automatic", category: "Faculdade", messages: [
     { from: "contact", text: "Oii! Tudo bem? Você consegue me ajudar com uma dúvida sobre o trabalho?", time: "14:20" },
     { from: "contact", text: "Preciso entregar ainda hoje.", time: "14:32" }
   ]},
-  { id: "pedro", name: "Pedro Lima", initials: "PL", color: "copper", urgency: "normal", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Trabalho", messages: [
+  { id: "pedro", name: "Pedro Lima", initials: "PL", color: "copper", urgency: "normal", unread: true, needsReply: true, favorite: false, priority: "priority", status: "open", mode: "automatic", category: "Trabalho", messages: [
     { from: "contact", text: "Enviei os arquivos que você pediu.", time: "13:48" }
   ]},
-  { id: "marina", name: "Marina Costa", initials: "MC", color: "gold", urgency: "calm", unread: false, needsReply: false, status: "open", mode: "manual", category: "Amigos", messages: [
+  { id: "marina", name: "Marina Costa", initials: "MC", color: "gold", urgency: "calm", unread: false, needsReply: false, favorite: true, priority: "none", status: "open", mode: "manual", category: "Amigos", messages: [
     { from: "contact", text: "Quando puder, me chama! Queria combinar uma coisa com você.", time: "12:15" },
     { from: "owner", text: "Claro! Assim que eu terminar aqui te respondo.", time: "12:40" }
   ]},
-  { id: "rafael", name: "Rafael Alves", initials: "RA", color: "", urgency: "normal", unread: false, needsReply: true, status: "open", mode: "manual", category: "Pessoal", messages: [
+  { id: "rafael", name: "Rafael Alves", initials: "RA", color: "", urgency: "normal", unread: false, needsReply: true, favorite: false, priority: "none", status: "open", mode: "manual", category: "Pessoal", messages: [
     { from: "contact", text: "Estou aguardando seu retorno sobre aquele assunto.", time: "Ontem" }
   ]},
-  { id: "beatriz", name: "Beatriz Melo", initials: "BM", color: "gold", urgency: "urgent", unread: true, needsReply: false, status: "open", mode: "automatic", category: "Família", messages: [
+  { id: "beatriz", name: "Beatriz Melo", initials: "BM", color: "gold", urgency: "urgent", unread: true, needsReply: false, favorite: false, priority: "vip", status: "open", mode: "automatic", category: "Família", messages: [
     { from: "contact", text: "Luis, pode falar comigo assim que possível?", time: "11:06" }
   ]},
-  { id: "gabriel", name: "Gabriel Rocha", initials: "GR", color: "copper", urgency: "urgent", unread: false, needsReply: false, status: "open", mode: "automatic", category: "Faculdade", messages: [
+  { id: "gabriel", name: "Gabriel Rocha", initials: "GR", color: "copper", urgency: "urgent", unread: false, needsReply: false, favorite: false, priority: "priority", status: "open", mode: "automatic", category: "Faculdade", messages: [
     { from: "contact", text: "A apresentação mudou de horário. Precisamos alinhar isso.", time: "10:42" }
   ]},
-  { id: "carol", name: "Carolina Dias", initials: "CD", color: "", urgency: "normal", unread: true, needsReply: false, status: "resolved", mode: "automatic", category: "Compromissos", messages: [
+  { id: "carol", name: "Carolina Dias", initials: "CD", color: "", urgency: "normal", unread: true, needsReply: false, favorite: false, priority: "none", status: "resolved", mode: "automatic", category: "Compromissos", messages: [
     { from: "contact", text: "Obrigada pela ajuda! Deu tudo certo.", time: "Ontem" },
     { from: "owner", text: "Que bom! Fico feliz em ajudar.", time: "Ontem" }
   ]},
-  { id: "lucas", name: "Lucas Martins", initials: "LM", color: "copper", urgency: "calm", unread: false, needsReply: false, status: "resolved", mode: "automatic", category: "Outros", messages: [
+  { id: "lucas", name: "Lucas Martins", initials: "LM", color: "copper", urgency: "calm", unread: false, needsReply: false, favorite: false, priority: "none", status: "resolved", mode: "automatic", category: "Outros", messages: [
     { from: "contact", text: "Perfeito, era só isso mesmo. Valeu!", time: "Segunda" },
     { from: "owner", text: "Por nada! Até mais.", time: "Segunda" }
   ]}
@@ -57,6 +57,9 @@ const inboxFilter = document.querySelector("#conversation-filter");
 const inboxCount = document.querySelector("#conversation-count");
 const inboxCountDetail = document.querySelector("#conversation-count-detail");
 const inboxFeedback = document.querySelector("#inbox-feedback");
+const contactsGrid = document.querySelector("#contacts-grid");
+const contactsFilter = document.querySelector("#contacts-filter");
+const contactPriorityLabels = { none: "Sem classificação", priority: "Prioritário", vip: "VIP" };
 
 function getConversation(id) {
   return demoConversations.find((conversation) => conversation.id === id);
@@ -124,9 +127,21 @@ function renderThread() {
   document.querySelector("#thread-subtitle").textContent = conversation.category;
   document.querySelector("#thread-mode").textContent = conversation.mode === "manual" ? "Reativar automático" : "Assumir conversa";
   document.querySelector("#thread-resolve").textContent = conversation.status === "resolved" ? "Reabrir" : "Encerrar";
+  const favoriteButton = document.querySelector("#contact-favorite");
+  if (favoriteButton) {
+    favoriteButton.textContent = conversation.favorite ? "★ Favorito" : "☆ Favoritar";
+    favoriteButton.setAttribute("aria-pressed", String(Boolean(conversation.favorite)));
+  }
+  const prioritySelect = document.querySelector("#contact-priority");
+  if (prioritySelect) prioritySelect.value = conversation.priority || "none";
+  const categorySelect = document.querySelector("#contact-category");
+  if (categorySelect) categorySelect.value = conversation.category;
+
   document.querySelector("#thread-tags").innerHTML = `
     <span class="pill ${urgencyClasses[conversation.urgency]}">${urgencyLabels[conversation.urgency]}</span>
-    <span class="pill pill-calm">${conversation.category}</span>
+    <span class="pill pill-calm">${escapeHtml(conversation.category)}</span>
+    ${conversation.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
+    ${conversation.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[conversation.priority]}</span>` : ""}
     <span class="pill ${conversation.mode === "manual" ? "pill-manual" : "pill-normal"}">${conversation.mode === "manual" ? "Atendimento manual" : "Automático"}</span>
     ${conversation.status === "resolved" ? '<span class="pill pill-calm">Resolvida</span>' : ""}
     ${conversation.needsReply ? '<span class="pill pill-normal">Aguardando retorno</span>' : ""}
@@ -153,8 +168,38 @@ function selectConversation(id) {
   if (conversation) conversation.unread = false;
   renderInbox();
   renderThread();
+  renderContacts();
   updateDashboardCounts();
   if (inboxFeedback && conversation) inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada. Ao abrir, ela foi marcada como lida.`;
+}
+
+function renderContacts() {
+  if (!contactsGrid) return;
+  const filter = contactsFilter?.value || "all";
+  const list = demoConversations.filter((contact) => {
+    if (filter === "favorite") return contact.favorite;
+    if (filter === "priority") return contact.priority === "priority";
+    if (filter === "vip") return contact.priority === "vip";
+    return true;
+  });
+  contactsGrid.innerHTML = list.map((contact) => `
+    <article class="contact-card">
+      <div class="contact-card-top"><span class="contact-avatar ${contact.color}">${contact.initials}</span><span class="contact-category">${escapeHtml(contact.category)}</span></div>
+      <h3>${escapeHtml(contact.name)}</h3>
+      <div class="contact-labels">
+        ${contact.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
+        ${contact.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[contact.priority]}</span>` : ""}
+        <span class="pill ${urgencyClasses[contact.urgency]}">${urgencyLabels[contact.urgency]} · mensagem</span>
+      </div>
+      <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.id}">Abrir conversa</button>
+    </article>
+  `).join("") || '<p class="inbox-no-results">Nenhum contato corresponde a esse filtro.</p>';
+  contactsGrid.querySelectorAll("[data-open-contact]").forEach((button) => {
+    button.addEventListener("click", () => {
+      showPage("messages");
+      selectConversation(button.dataset.openContact);
+    });
+  });
 }
 
 function updateDashboardCounts() {
@@ -211,6 +256,31 @@ navLinks.forEach((link) => link.addEventListener("click", (event) => {
 clearFilterButton?.addEventListener("click", () => setMessageFilter("all"));
 inboxFilter?.addEventListener("change", () => setMessageFilter(inboxFilter.value));
 inboxSearch?.addEventListener("input", renderInbox);
+
+document.querySelector("#contact-favorite")?.addEventListener("click", () => {
+  const contact = getConversation(activeConversationId);
+  if (!contact) return;
+  contact.favorite = !contact.favorite;
+  renderThread(); renderInbox(); renderContacts();
+  if (inboxFeedback) inboxFeedback.textContent = contact.favorite
+    ? `${contact.name} foi adicionado aos favoritos.`
+    : `${contact.name} foi removido dos favoritos.`;
+});
+document.querySelector("#contact-priority")?.addEventListener("change", (event) => {
+  const contact = getConversation(activeConversationId);
+  if (!contact) return;
+  contact.priority = event.target.value;
+  renderThread(); renderInbox(); renderContacts();
+  if (inboxFeedback) inboxFeedback.textContent = `Classificação de ${contact.name}: ${contactPriorityLabels[contact.priority]}.`;
+});
+document.querySelector("#contact-category")?.addEventListener("change", (event) => {
+  const contact = getConversation(activeConversationId);
+  if (!contact) return;
+  contact.category = event.target.value;
+  renderThread(); renderInbox(); renderContacts();
+  if (inboxFeedback) inboxFeedback.textContent = `Categoria de ${contact.name} alterada para ${contact.category}.`;
+});
+contactsFilter?.addEventListener("change", renderContacts);
 
 document.querySelector("#thread-mode")?.addEventListener("click", () => {
   const conversation = getConversation(activeConversationId);
@@ -274,4 +344,5 @@ document.querySelectorAll("[data-demo-action]").forEach((button) => {
 });
 
 renderInbox();
+renderContacts();
 updateDashboardCounts();
