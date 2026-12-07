@@ -23,17 +23,17 @@ const demoConversations = [
   { id: "pedro", name: "Pedro Lima", initials: "PL", color: "copper", urgency: "normal", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Trabalho", messages: [
     { from: "contact", text: "Enviei os arquivos que você pediu.", time: "13:48" }
   ]},
-  { id: "marina", name: "Marina Costa", initials: "MC", color: "gold", urgency: "calm", unread: false, needsReply: true, status: "open", mode: "manual", category: "Amigos", messages: [
+  { id: "marina", name: "Marina Costa", initials: "MC", color: "gold", urgency: "calm", unread: false, needsReply: false, status: "open", mode: "manual", category: "Amigos", messages: [
     { from: "contact", text: "Quando puder, me chama! Queria combinar uma coisa com você.", time: "12:15" },
     { from: "owner", text: "Claro! Assim que eu terminar aqui te respondo.", time: "12:40" }
   ]},
   { id: "rafael", name: "Rafael Alves", initials: "RA", color: "", urgency: "normal", unread: false, needsReply: true, status: "open", mode: "manual", category: "Pessoal", messages: [
     { from: "contact", text: "Estou aguardando seu retorno sobre aquele assunto.", time: "Ontem" }
   ]},
-  { id: "beatriz", name: "Beatriz Melo", initials: "BM", color: "gold", urgency: "urgent", unread: true, needsReply: true, status: "open", mode: "automatic", category: "Família", messages: [
+  { id: "beatriz", name: "Beatriz Melo", initials: "BM", color: "gold", urgency: "urgent", unread: true, needsReply: false, status: "open", mode: "automatic", category: "Família", messages: [
     { from: "contact", text: "Luis, pode falar comigo assim que possível?", time: "11:06" }
   ]},
-  { id: "gabriel", name: "Gabriel Rocha", initials: "GR", color: "copper", urgency: "urgent", unread: false, needsReply: true, status: "open", mode: "automatic", category: "Faculdade", messages: [
+  { id: "gabriel", name: "Gabriel Rocha", initials: "GR", color: "copper", urgency: "urgent", unread: false, needsReply: false, status: "open", mode: "automatic", category: "Faculdade", messages: [
     { from: "contact", text: "A apresentação mudou de horário. Precisamos alinhar isso.", time: "10:42" }
   ]},
   { id: "carol", name: "Carolina Dias", initials: "CD", color: "", urgency: "normal", unread: true, needsReply: false, status: "resolved", mode: "automatic", category: "Compromissos", messages: [
