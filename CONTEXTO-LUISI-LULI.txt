@@ -371,3 +371,26 @@ Cada card abre a aba Mensagens com o filtro correspondente selecionado e identif
 Os cards têm estados visuais de hover e foco de teclado.
 O símbolo solar na marca da barra lateral recebeu ajuste de alinhamento interno para centralizar o glifo dentro do círculo.
 Observação: os filtros ainda são apenas estados de interface/demonstração. A filtragem efetiva dos registros será implementada quando a lista de mensagens e os dados estiverem prontos.
+
+
+==================================================
+13. CENTRAL DE MENSAGENS — PROTÓTIPO INTERATIVO
+==================================================
+
+Foi implementada uma central de mensagens com oito conversas fictícias em memória (07/12/2026).
+Recursos:
+- Busca por nome do contato ou conteúdo das mensagens.
+- Filtros funcionais: todas, urgentes, não lidas, aguardando retorno e resolvidas.
+- Seleção de contato e visualização do histórico.
+- Ao abrir uma conversa não lida, ela é marcada como lida.
+- Indicadores da Visão geral são calculados a partir dos dados da demonstração e atualizados após ações.
+- Assumir conversa alterna o modo para Manual e pausa a automação simulada somente para aquele contato.
+- Reativar automático volta o modo para Automático.
+- Encerrar e reabrir conversa.
+- Adicionar resposta ao histórico local para testar a interface.
+- Layout responsivo e controles acessíveis por teclado.
+Limites:
+- Os dados ficam apenas na memória do navegador e são perdidos ao recarregar.
+- Nenhuma mensagem é enviada ou recebida pelo WhatsApp.
+- Não há banco de dados, autenticação ou persistência ainda.
+- O envio de resposta é apenas uma simulação local.
