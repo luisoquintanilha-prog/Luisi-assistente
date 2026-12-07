@@ -26,8 +26,10 @@
 .auth-brand-sun {
   width: 2.8rem;
   height: 2.8rem;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   color: #35251f;
   background: #e8dcc7;
   border: 1px solid #c19a62;
