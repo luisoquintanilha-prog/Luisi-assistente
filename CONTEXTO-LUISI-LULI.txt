@@ -417,3 +417,19 @@ A área Contatos lista os contatos e permite filtrar Todos, Favoritos, Prioritá
 A conversa também mostra as marcações do contato.
 Regra de produto preservada: urgência classifica a mensagem; Favorito/Prioritário/VIP classificam o contato. Uma marcação VIP não torna mensagens automaticamente urgentes.
 Limites: alterações ainda são mantidas somente em memória durante a sessão e são reiniciadas ao recarregar. As categorias ainda usam uma lista inicial fixa; criação/edição de categorias personalizadas e persistência virão com a próxima camada de dados.
+
+
+==================================================
+15. GERENCIADOR DE CATEGORIAS — PROTÓTIPO
+==================================================
+
+A área Contatos recebeu um gerenciador de categorias:
+- Criar categorias personalizadas com nome de até 30 caracteres.
+- Renomear categorias existentes; os contatos associados acompanham o novo nome.
+- Excluir categorias somente quando nenhum contato estiver usando a categoria.
+- A lista de categorias é sincronizada com o seletor da conversa.
+- Validação para impedir nomes vazios ou duplicados (sem diferenciar maiúsculas/minúsculas).
+Limites:
+- Categorias e alterações permanecem apenas na memória do navegador e são reiniciadas ao recarregar.
+- Renomear usa uma caixa de diálogo simples do navegador; a experiência poderá ser refinada.
+- Ainda não existe persistência no banco de dados.
