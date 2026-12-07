@@ -193,3 +193,19 @@ body.dashboard-body { min-height: 100vh; background: var(--dash-bg); }
 .contact-labels { min-height: 2.2rem; display: flex; flex-wrap: wrap; align-items: start; gap: .35rem; }
 .contact-open-button { margin-top: .8rem; }
 @media (max-width: 650px) { .contacts-toolbar { align-items: stretch; flex-direction: column; } .contact-preferences-controls { align-items: stretch; flex-direction: column; } .contact-preferences-controls label, .contact-preferences-controls select { width: 100%; } }
+
+
+/* Gerenciador de categorias */
+.category-manager { margin: 0 0 1.25rem; padding: 1rem; background: var(--dash-surface); border: 1px solid var(--dash-border); border-radius: .9rem; box-shadow: var(--dash-shadow); }
+.category-manager-heading h3 { margin: 0; font-size: .92rem; }
+.category-manager-heading p { margin: .25rem 0 0; color: var(--dash-muted); font-size: .75rem; }
+.category-form { display: flex; gap: .55rem; margin-top: .85rem; }
+.category-form input { min-width: 0; flex: 1; padding: .65rem .75rem; color: var(--dash-text); background: #fff; border: 1px solid var(--dash-border); border-radius: .65rem; font: inherit; font-size: .78rem; }
+.category-feedback { min-height: 1.2rem; margin: .65rem 0; color: var(--dash-muted); font-size: .7rem; }
+.category-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .5rem; }
+.category-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .65rem; background: #faf7f2; border: 1px solid #eee4d9; border-radius: .65rem; }
+.category-name { min-width: 0; overflow-wrap: anywhere; color: var(--dash-text); font-size: .76rem; font-weight: 650; }
+.category-actions { display: flex; flex: 0 0 auto; gap: .3rem; }
+.category-actions .secondary-button { padding: .4rem .5rem; font-size: .65rem; }
+.category-delete-button { color: #8f2e25; }
+@media (max-width: 520px) { .category-form { align-items: stretch; flex-direction: column; } .category-form .primary-button { align-self: flex-start; } .category-row { align-items: flex-start; flex-direction: column; } }
