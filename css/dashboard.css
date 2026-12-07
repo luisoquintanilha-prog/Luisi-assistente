@@ -209,3 +209,30 @@ body.dashboard-body { min-height: 100vh; background: var(--dash-bg); }
 .category-actions .secondary-button { padding: .4rem .5rem; font-size: .65rem; }
 .category-delete-button { color: #8f2e25; }
 @media (max-width: 520px) { .category-form { align-items: stretch; flex-direction: column; } .category-form .primary-button { align-self: flex-start; } .category-row { align-items: flex-start; flex-direction: column; } }
+
+
+/* Configurações pessoais */
+.settings-layout { display: grid; gap: 1rem; }
+.settings-panel { padding: 1.25rem; }
+.settings-section-heading { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.15rem; }
+.settings-section-heading h3 { margin: 0; font-size: .98rem; }
+.settings-section-heading p { margin: .25rem 0 0; color: var(--dash-muted); font-size: .76rem; line-height: 1.5; }
+.settings-icon { width: 2.55rem; height: 2.55rem; flex: 0 0 2.55rem; display: grid; place-items: center; color: var(--dash-primary); background: #f1e6da; border-radius: .8rem; font-size: 1.2rem; }
+.settings-field { display: block; margin-bottom: .4rem; color: var(--dash-text); font-size: .78rem; font-weight: 700; }
+.settings-input { width: 100%; min-height: 2.7rem; padding: .7rem .8rem; color: var(--dash-text); background: #fff; border: 1px solid var(--dash-border); border-radius: .65rem; font: inherit; font-size: .8rem; }
+.settings-input:focus { border-color: var(--dash-copper); }
+.settings-help { margin: .45rem 0 0; color: var(--dash-muted); font-size: .7rem; }
+.settings-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.settings-control { min-width: 0; display: grid; gap: .45rem; color: var(--dash-text); font-size: .76rem; font-weight: 650; }
+.settings-save-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
+.settings-save-row .inbox-feedback { flex: 1; margin: 0; }
+.settings-save-row .primary-button { min-height: 2.7rem; padding: .7rem 1rem; font-size: .78rem; }
+.settings-save-row .primary-button:disabled { opacity: .65; cursor: wait; }
+.settings-disclaimer { margin: .35rem 0 0; color: var(--dash-muted); font-size: .7rem; line-height: 1.6; }
+#user-settings-feedback[data-state="error"] { color: var(--dash-danger); }
+#user-settings-feedback[data-state="success"] { color: #496b43; }
+@media (max-width: 650px) {
+  .settings-fields-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-save-row { align-items: stretch; flex-direction: column; }
+  .settings-save-row .primary-button { align-self: flex-start; }
+}
