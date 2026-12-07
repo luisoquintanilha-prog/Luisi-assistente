@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/user-settings.js" defer></script>
+  <script src="js/settings-ui.js" defer></script>
   <script src="js/dashboard.js" defer></script>
   <script src="js/auth.js" defer></script>
 </head>
@@ -196,8 +197,31 @@
         <div class="panel"><div class="empty-state">Aqui ficarão as regras de urgência, mensagens automáticas, horários de atendimento e pausa por contato.</div></div>
       </section>
       <section class="page-section" data-section="settings" aria-labelledby="settings-title">
-        <div class="page-heading"><div><h2 id="settings-title">Configurações</h2><p>Preferências do seu espaço Luisi.</p></div></div>
-        <div class="panel"><div class="empty-state">A base para salvar suas preferências pessoais já está conectada. Os controles de perfil, horários, notificações e integrações serão adicionados nas próximas etapas.</div><p id="user-settings-feedback" class="inbox-feedback" role="status" aria-live="polite">Aguardando validação da sua sessão...</p></div>
+        <div class="page-heading"><div><h2 id="settings-title">Configurações</h2><p>Deixe o Luisi com o seu jeito de se comunicar.</p></div></div>
+        <form id="settings-form" class="settings-layout">
+          <section class="panel settings-panel" aria-labelledby="settings-profile-title">
+            <div class="settings-section-heading"><span class="settings-icon" aria-hidden="true">♙</span><div><h3 id="settings-profile-title">Seu perfil</h3><p>Personalize como o Luisi identifica você.</p></div></div>
+            <label class="settings-field" for="settings-display-name">Como você gostaria de ser chamado?</label>
+            <input class="settings-input" id="settings-display-name" name="displayName" type="text" maxlength="40" autocomplete="nickname" placeholder="Seu nome ou apelido">
+            <p class="settings-help">Esse nome ficará associado às suas preferências pessoais.</p>
+          </section>
+
+          <section class="panel settings-panel" aria-labelledby="settings-behavior-title">
+            <div class="settings-section-heading"><span class="settings-icon" aria-hidden="true">☼</span><div><h3 id="settings-behavior-title">Comportamento do Luisi</h3><p>Defina como o assistente deverá agir quando as automações estiverem disponíveis.</p></div></div>
+            <div class="settings-fields-grid">
+              <label class="settings-control" for="settings-after-hours"><span>Fora do horário de atendimento</span><select id="settings-after-hours" class="settings-input"><option value="polite">Responder de forma educada</option><option value="silent">Não responder automaticamente</option></select></label>
+              <label class="settings-control" for="settings-consecutive"><span>Quando chegarem mensagens seguidas</span><select id="settings-consecutive" class="settings-input"><option value="append">Agrupar e acrescentar à conversa</option><option value="separate">Tratar cada mensagem separadamente</option></select></label>
+              <label class="settings-control" for="settings-manual-mode"><span>Quando você assumir o atendimento</span><select id="settings-manual-mode" class="settings-input"><option value="pause">Pausar as respostas automáticas</option><option value="continue">Manter as respostas automáticas</option></select></label>
+              <label class="settings-control" for="settings-farewell"><span>Enviar mensagem de despedida</span><select id="settings-farewell" class="settings-input"><option value="true">Sim, enviar despedida</option><option value="false">Não enviar despedida</option></select></label>
+            </div>
+          </section>
+
+          <div class="settings-save-row">
+            <p id="user-settings-feedback" class="inbox-feedback" role="status" aria-live="polite">Carregando suas preferências...</p>
+            <button id="settings-save" class="primary-button" type="submit">Salvar preferências</button>
+          </div>
+        </form>
+        <p class="settings-disclaimer">As escolhas ficam salvas na sua conta. As automações ainda não enviam mensagens reais; a execução delas será conectada em uma etapa posterior.</p>
       </section>
     </main>
   </div>
