@@ -4,9 +4,9 @@
 
 A Luisi é uma marca independente de soluções digitais, criada a partir do interesse por tecnologia e desenvolvimento de software.
 
-## Primeiro produto: LuLi
+## Assistente virtual: Luisi
 
-O **LuLi** é um assistente pessoal de comunicação e organização. A proposta é ajudar a organizar mensagens recebidas pelo WhatsApp, identificar assuntos e níveis de urgência, manter o histórico das conversas e permitir que o responsável assuma o atendimento manualmente.
+O **Luisi** é um assistente pessoal de comunicação e organização. A proposta é ajudar a organizar mensagens recebidas pelo WhatsApp, identificar assuntos e níveis de urgência, manter o histórico das conversas e permitir que o responsável assuma o atendimento manualmente.
 
 > Conceito em desenvolvimento. A integração com WhatsApp ainda não está implementada.
 
@@ -37,13 +37,19 @@ O **LuLi** é um assistente pessoal de comunicação e organização. A proposta
 4. Preparar PWA e notificações, respeitando as limitações dos planos gratuitos.
 5. Avaliar e testar a integração oficial com WhatsApp, sem comprometer o orçamento.
 
+## Identidade visual
+
+- Mascote: robô humanoide acolhedor e elegante.
+- Elemento característico: pequeno sol abstrato, sem rosto sorridente, preso à antena na cabeça.
+- Paleta: marrom café, terracota, cobre, dourado envelhecido e creme.
+
 ## Identidade inicial
 
 - Marca: **Luisi**
-- Primeiro produto: **LuLi**
-- Assinatura do LuLi: **LuLi 🤎**
+- Primeiro produto: **Luisi**
+- Assinatura do Luisi: **Luisi 🤎**
 - Direção visual: tons quentes inspirados em uma paleta Outono Profundo, com contraste e legibilidade.
 
 ## Status
 
-Este repositório está no início do desenvolvimento. Decisões técnicas e funcionalidades serão documentadas conforme forem implementadas.
+O repositório já contém um protótipo navegável do painel, com menu responsivo, indicadores e conversas fictícias. Nenhum dado real é armazenado e nenhuma mensagem é enviada ou recebida. Supabase, autenticação e WhatsApp ainda não estão conectados.
