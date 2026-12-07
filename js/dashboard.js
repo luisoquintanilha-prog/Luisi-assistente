@@ -60,6 +60,12 @@ const inboxFeedback = document.querySelector("#inbox-feedback");
 const contactsGrid = document.querySelector("#contacts-grid");
 const contactsFilter = document.querySelector("#contacts-filter");
 const contactPriorityLabels = { none: "Sem classificação", priority: "Prioritário", vip: "VIP" };
+const defaultContactCategories = ["Faculdade", "Trabalho", "Família", "Amigos", "Compromissos", "Pessoal", "Outros"];
+let contactCategories = [...defaultContactCategories];
+const categoryList = document.querySelector("#category-list");
+const categoryForm = document.querySelector("#category-form");
+const categoryInput = document.querySelector("#new-category-name");
+const categoryFeedback = document.querySelector("#category-feedback");
 
 function getConversation(id) {
   return demoConversations.find((conversation) => conversation.id === id);
@@ -135,7 +141,10 @@ function renderThread() {
   const prioritySelect = document.querySelector("#contact-priority");
   if (prioritySelect) prioritySelect.value = conversation.priority || "none";
   const categorySelect = document.querySelector("#contact-category");
-  if (categorySelect) categorySelect.value = conversation.category;
+  if (categorySelect) {
+    categorySelect.innerHTML = contactCategories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+    categorySelect.value = conversation.category;
+  }
 
   document.querySelector("#thread-tags").innerHTML = `
     <span class="pill ${urgencyClasses[conversation.urgency]}">${urgencyLabels[conversation.urgency]}</span>
@@ -171,6 +180,62 @@ function selectConversation(id) {
   renderContacts();
   updateDashboardCounts();
   if (inboxFeedback && conversation) inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada. Ao abrir, ela foi marcada como lida.`;
+}
+
+function renderCategoryManager() {
+  const categorySelect = document.querySelector("#contact-category");
+  if (categorySelect) {
+    const selectedCategory = getConversation(activeConversationId)?.category || categorySelect.value;
+    categorySelect.innerHTML = contactCategories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+    if (contactCategories.includes(selectedCategory)) categorySelect.value = selectedCategory;
+  }
+  if (!categoryList) return;
+  categoryList.innerHTML = contactCategories.map((category) => `
+    <div class="category-row">
+      <span class="category-name">${escapeHtml(category)}</span>
+      <div class="category-actions">
+        <button class="secondary-button" type="button" data-rename-category="${escapeHtml(category)}">Renomear</button>
+        <button class="secondary-button category-delete-button" type="button" data-delete-category="${escapeHtml(category)}">Excluir</button>
+      </div>
+    </div>
+  `).join("");
+  categoryList.querySelectorAll("[data-rename-category]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const oldName = button.dataset.renameCategory;
+      const nextName = window.prompt(`Novo nome para "${oldName}":`, oldName);
+      if (nextName === null) return;
+      const cleanName = nextName.trim();
+      if (!cleanName) {
+        if (categoryFeedback) categoryFeedback.textContent = "O nome da categoria não pode ficar vazio.";
+        return;
+      }
+      if (contactCategories.some((item) => item.toLocaleLowerCase("pt-BR") === cleanName.toLocaleLowerCase("pt-BR") && item !== oldName)) {
+        if (categoryFeedback) categoryFeedback.textContent = "Já existe uma categoria com esse nome.";
+        return;
+      }
+      contactCategories = contactCategories.map((item) => item === oldName ? cleanName : item);
+      demoConversations.forEach((contact) => { if (contact.category === oldName) contact.category = cleanName; });
+      renderCategoryManager();
+      renderContacts();
+      renderThread();
+      if (categoryFeedback) categoryFeedback.textContent = `Categoria "${oldName}" renomeada para "${cleanName}".`;
+    });
+  });
+  categoryList.querySelectorAll("[data-delete-category]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const name = button.dataset.deleteCategory;
+      const inUse = demoConversations.some((contact) => contact.category === name);
+      if (inUse) {
+        if (categoryFeedback) categoryFeedback.textContent = `Não é possível excluir "${name}" porque ela está atribuída a um ou mais contatos. Reclassifique esses contatos primeiro.`;
+        return;
+      }
+      if (!window.confirm(`Excluir a categoria "${name}"?`)) return;
+      contactCategories = contactCategories.filter((item) => item !== name);
+      renderCategoryManager();
+      renderContacts();
+      if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" excluída.`;
+    });
+  });
 }
 
 function renderContacts() {
@@ -277,10 +342,24 @@ document.querySelector("#contact-category")?.addEventListener("change", (event) 
   const contact = getConversation(activeConversationId);
   if (!contact) return;
   contact.category = event.target.value;
+  renderCategoryManager();
   renderThread(); renderInbox(); renderContacts();
   if (inboxFeedback) inboxFeedback.textContent = `Categoria de ${contact.name} alterada para ${contact.category}.`;
 });
 contactsFilter?.addEventListener("change", renderContacts);
+categoryForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = categoryInput?.value.trim();
+  if (!name) return;
+  if (contactCategories.some((item) => item.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
+    if (categoryFeedback) categoryFeedback.textContent = "Essa categoria já existe.";
+    return;
+  }
+  contactCategories.push(name);
+  categoryInput.value = "";
+  renderCategoryManager();
+  if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" adicionada.`;
+});
 
 document.querySelector("#thread-mode")?.addEventListener("click", () => {
   const conversation = getConversation(activeConversationId);
@@ -344,5 +423,6 @@ document.querySelectorAll("[data-demo-action]").forEach((button) => {
 });
 
 renderInbox();
+renderCategoryManager();
 renderContacts();
 updateDashboardCounts();
