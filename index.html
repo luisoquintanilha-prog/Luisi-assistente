@@ -15,7 +15,7 @@
   <div class="dashboard-shell">
     <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
       <a class="sidebar-brand" href="./" aria-label="Luisi, início do painel">
-        <span class="brand-sun" aria-hidden="true">☼</span>
+        <span class="brand-sun" aria-hidden="true"><span>☼</span></span>
         <span><strong>Luisi</strong><small>Sempre ao seu lado</small></span>
       </a>
       <p class="nav-label">Workspace</p>
@@ -48,10 +48,10 @@
       <section class="page-section is-active" data-section="overview" aria-labelledby="overview-title">
         <div class="page-heading"><div><h2 id="overview-title">Resumo de hoje</h2><p>Acompanhe o que merece sua atenção.</p></div><span class="date-label">Ambiente de demonstração</span></div>
         <div class="stats-grid" aria-label="Indicadores de demonstração">
-          <article class="stat-card"><div class="stat-top"><span>Urgentes</span><span class="stat-symbol" aria-hidden="true">!</span></div><strong class="stat-number">03</strong><span class="stat-foot">Precisam de atenção</span></article>
-          <article class="stat-card"><div class="stat-top"><span>Não lidas</span><span class="stat-symbol" aria-hidden="true">✉</span></div><strong class="stat-number">08</strong><span class="stat-foot">Aguardando visualização</span></article>
-          <article class="stat-card"><div class="stat-top"><span>Aguardando</span><span class="stat-symbol" aria-hidden="true">◷</span></div><strong class="stat-number">05</strong><span class="stat-foot">Precisam de retorno</span></article>
-          <article class="stat-card"><div class="stat-top"><span>Resolvidas</span><span class="stat-symbol" aria-hidden="true">✓</span></div><strong class="stat-number">24</strong><span class="stat-foot">Conversas encerradas</span></article>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="urgent" aria-label="Abrir mensagens urgentes, 3 conversas"><span class="stat-top"><span>Urgentes</span><span class="stat-symbol" aria-hidden="true">!</span></span><strong class="stat-number">03</strong><span class="stat-foot">Precisam de atenção <span class="card-arrow" aria-hidden="true">↗</span></span></a>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="unread" aria-label="Abrir mensagens não lidas, 8 conversas"><span class="stat-top"><span>Não lidas</span><span class="stat-symbol" aria-hidden="true">✉</span></span><strong class="stat-number">08</strong><span class="stat-foot">Aguardando visualização <span class="card-arrow" aria-hidden="true">↗</span></span></a>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="waiting" aria-label="Abrir mensagens aguardando retorno, 5 conversas"><span class="stat-top"><span>Aguardando</span><span class="stat-symbol" aria-hidden="true">◷</span></span><strong class="stat-number">05</strong><span class="stat-foot">Precisam de retorno <span class="card-arrow" aria-hidden="true">↗</span></span></a>
+          <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="resolved" aria-label="Abrir mensagens resolvidas, 24 conversas"><span class="stat-top"><span>Resolvidas</span><span class="stat-symbol" aria-hidden="true">✓</span></span><strong class="stat-number">24</strong><span class="stat-foot">Conversas encerradas <span class="card-arrow" aria-hidden="true">↗</span></span></a>
         </div>
         <div class="content-grid">
           <section class="panel" aria-labelledby="recent-title">
@@ -84,7 +84,7 @@
 
       <section class="page-section" data-section="messages" aria-labelledby="messages-title">
         <div class="page-heading"><div><h2 id="messages-title">Central de mensagens</h2><p>Um espaço para acompanhar o histórico de conversas.</p></div></div>
-        <div class="panel"><div class="empty-state">A central de mensagens será construída na próxima etapa. Aqui vamos incluir a lista de conversas, filtros e o histórico completo de cada contato.</div></div>
+        <div class="panel"><div class="panel-header"><h3 id="messages-filter-title">Todas as conversas</h3><button class="text-link" id="clear-message-filter" type="button" data-clear-filter hidden>Limpar filtro</button></div><p class="filter-description" id="messages-filter-description" role="status" aria-live="polite">Exibindo todas as conversas de demonstração.</p><div class="empty-state">A lista real de mensagens, com filtros aplicados aos dados e histórico de cada contato, será implementada na próxima etapa. Por enquanto, este painel confirma a navegação e o filtro selecionado.</div></div>
       </section>
       <section class="page-section" data-section="contacts" aria-labelledby="contacts-title">
         <div class="page-heading"><div><h2 id="contacts-title">Contatos</h2><p>Organize pessoas importantes e seus marcadores.</p></div></div>
