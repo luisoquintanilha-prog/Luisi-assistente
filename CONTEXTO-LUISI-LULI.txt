@@ -360,3 +360,14 @@ Elemento característico: uma pequena forma de sol abstrato presa à ponta de um
 Paleta do personagem: marrom café, creme, cobre e dourado/âmbar quente, coerente com a identidade visual do projeto.
 O personagem deve parecer um companheiro digital, não um animal e nem um brinquedo infantil.
 A última ficha visual gerada em 07/12/2026 foi aprovada como conceito final desta etapa. O arquivo de imagem ainda não foi incorporado ao repositório.
+
+
+==================================================
+12. AJUSTES DO PAINEL — CARDS E LOGO
+==================================================
+
+Os quatro indicadores da Visão geral (Urgentes, Não lidas, Aguardando e Resolvidas) foram transformados em links clicáveis para a Central de mensagens.
+Cada card abre a aba Mensagens com o filtro correspondente selecionado e identificado na tela. Há uma ação para limpar o filtro e voltar a todas as conversas.
+Os cards têm estados visuais de hover e foco de teclado.
+O símbolo solar na marca da barra lateral recebeu ajuste de alinhamento interno para centralizar o glifo dentro do círculo.
+Observação: os filtros ainda são apenas estados de interface/demonstração. A filtragem efetiva dos registros será implementada quando a lista de mensagens e os dados estiverem prontos.
