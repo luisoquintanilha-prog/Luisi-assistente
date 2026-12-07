@@ -394,3 +394,11 @@ Limites:
 - Nenhuma mensagem é enviada ou recebida pelo WhatsApp.
 - Não há banco de dados, autenticação ou persistência ainda.
 - O envio de resposta é apenas uma simulação local.
+
+
+Ajuste final dos dados fictícios da central:
+- 3 conversas urgentes.
+- 4 conversas não lidas.
+- 3 conversas aguardando retorno.
+- 2 conversas resolvidas.
+Os cards da Visão geral são recalculados pelo JavaScript com base nos registros em memória e nas ações feitas durante a sessão.
