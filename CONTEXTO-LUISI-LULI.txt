@@ -1,4 +1,4 @@
-CONTEXTO DO PROJETO LUISI E LULI
+CONTEXTO DO PROJETO LUISI
 Documento de continuidade — atualizado em 07/12/2026
 
 Este arquivo reúne as decisões tomadas até agora para que o projeto possa ser retomado em outra conversa, inclusive se os créditos/limites de uso acabarem. Quando voltar, envie este arquivo e peça para continuar do ponto em que paramos.
@@ -9,7 +9,6 @@ Este arquivo reúne as decisões tomadas até agora para que o projeto possa ser
 
 Marca e assistente virtual: Luisi
 Grafia escolhida: "Luisi" (não "LuiSi").
-A preocupação de que "Luisi" lembra o nome de usuário de uma amiga foi discutida, mas a decisão foi manter Luisi.
 
 Interpretação criativa proposta para o nome Luisi:
 - "LUI" faz referência a Luis.
