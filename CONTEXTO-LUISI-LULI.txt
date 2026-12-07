@@ -1,0 +1,348 @@
+CONTEXTO DO PROJETO LUISI E LULI
+Documento de continuidade — atualizado em 07/12/2026
+
+Este arquivo reúne as decisões tomadas até agora para que o projeto possa ser retomado em outra conversa, inclusive se os créditos/limites de uso acabarem. Quando voltar, envie este arquivo e peça para continuar do ponto em que paramos.
+
+==================================================
+1. IDENTIDADE E NOMES
+==================================================
+
+Marca principal: Luisi
+Primeiro produto: LuLi
+Grafia escolhida: "Luisi" (não "LuiSi") e "LuLi".
+A preocupação de que "LuLi" lembra o nome de usuário de uma amiga foi discutida, mas a decisão foi manter LuLi.
+
+Interpretação criativa proposta para o nome Luisi:
+- "LUI" faz referência a Luis.
+- "SI" representa Software e Intelligence.
+Essa é uma interpretação de marca criada para o projeto, não a origem oficial do nome.
+
+Frase principal: "Tecnologia com propósito."
+Outra frase considerada: "Tecnologia que aproxima, inteligência que organiza."
+
+Arquitetura:
+- Luisi: marca/ecossistema principal, que poderá abrigar outros produtos digitais.
+- LuLi: assistente virtual para organizar mensagens e contatos.
+
+A disponibilidade de marca/nome ainda não foi verificada no INPI. Não considerar o nome juridicamente registrado ou garantido.
+
+==================================================
+2. OBJETIVO DO LULI
+==================================================
+
+O LuLi será um assistente virtual para ajudar a organizar mensagens recebidas pelo WhatsApp.
+
+Ideia central:
+- Uma pessoa envia uma mensagem.
+- O LuLi responde automaticamente, se a automação estiver ativa.
+- O assistente pode perguntar a urgência e o assunto.
+- A mensagem e as respostas ficam organizadas em um painel.
+- Luis pode assumir manualmente uma conversa.
+- Quando Luis assume, a automação pausa somente para aquele contato/conversa, sem interromper os demais.
+- A automação poderá ser reativada manualmente.
+
+O sistema deve ajudar a organizar, não prometer que Luis leu ou respondeu algo quando isso não aconteceu.
+
+==================================================
+3. ORÇAMENTO E TECNOLOGIAS
+==================================================
+
+Orçamento definido: R$ 0,00. Priorizar planos gratuitos e soluções sem custo.
+
+Estratégia em duas fases:
+
+FASE 1 — Construção e testes sem WhatsApp real
+- Criar painel web.
+- Criar simulador de conversas/mensagens.
+- Implementar regras de automação.
+- Organizar contatos, mensagens, prioridades e categorias.
+- Criar banco de dados e autenticação.
+- Testar os fluxos antes de integrar qualquer número.
+
+FASE 2 — Integração oficial com WhatsApp
+- Avaliar a WhatsApp Business Platform / Cloud API oficial da Meta.
+- Começar, se possível, pelo número de teste da Meta.
+- Verificar regras atuais, janela de atendimento, modelos de mensagem, custos e possibilidade de coexistência/migração antes de conectar um número definitivo.
+
+Não usar automação não oficial do WhatsApp Web, bibliotecas que imitam sessões, scraping ou métodos que possam causar bloqueio ou desconexão da conta.
+
+Stack inicialmente proposta:
+- Frontend: HTML, CSS e JavaScript puro.
+- Hospedagem: Cloudflare Pages (plano gratuito, sujeito às condições vigentes).
+- Banco de dados e autenticação: Supabase (plano gratuito).
+- Backend: Supabase Edge Functions, quando necessário.
+- PWA: possibilidade de instalar o painel como aplicativo.
+- Notificações: Web Push e Service Worker, respeitando permissões e limitações do navegador/sistema.
+
+A gratuidade de serviços externos pode mudar. Não prometer que todo uso em produção será gratuito para sempre. Conferir limites e preços atuais antes de ativar integrações.
+
+Segurança:
+- Nunca colocar chaves privadas, tokens ou segredos no JavaScript público.
+- Segredos devem ficar no backend/ambiente seguro.
+- Isolar os dados de cada usuário com políticas RLS no Supabase.
+- Prever idempotência no webhook para evitar mensagens duplicadas em reenvios.
+- Não reutilizar credenciais de outros projetos Supabase.
+
+==================================================
+4. COMPORTAMENTO E REGRAS DO ASSISTENTE
+==================================================
+
+Nome: LuLi
+Personalidade: amigável.
+Papel: assistente virtual do Luis.
+Idioma: português brasileiro.
+Emojis: uso moderado.
+Assinatura: "LuLi 🤎"
+
+Preferências aprovadas:
+- Fora do horário: resposta educada/polida, informando que Luis não está disponível e que a mensagem será registrada.
+- Mensagens seguidas: acrescentar ao histórico da mesma conversa, mantendo ordem e conteúdo, sem repetir perguntas desnecessariamente.
+- Atendimento manual: pausar totalmente a automação para aquele contato até reativação manual.
+- Despedida: sim, enviar mensagem de encerramento quando a conversa for encerrada.
+
+Urgência da mensagem:
+1 — Urgente: a pessoa precisa falar com Luis o quanto antes.
+2 — Normal: é importante, mas pode aguardar um pouco.
+3 — Sem pressa: Luis pode responder quando estiver disponível.
+
+Se a pessoa não informar a urgência:
+- Não descartar a mensagem.
+- Registrar como "urgência não informada".
+- Permitir que a pessoa continue escrevendo normalmente.
+
+Importante:
+- Urgência de uma mensagem é diferente da importância de um contato.
+- Contatos podem ter rótulos como Favorito, Prioritário ou VIP.
+- Um contato prioritário não torna automaticamente todas as mensagens urgentes.
+
+==================================================
+5. MENSAGENS OFICIAIS APROVADAS — VERSÃO 1.0
+==================================================
+
+5.1. Mensagem inicial / boas-vindas
+
+Oii! Tudo bem? 😊
+Eu sou o LuLi, assistente virtual do Luis!
+Fui desenvolvido como um projeto pessoal, a partir dos conhecimentos que ele vem adquirindo durante a graduação em Engenharia de Software. Minha função é ajudá-lo a organizar suas mensagens e acompanhar os contatos recebidos.
+Para começar, gostaria de saber: qual é a urgência da sua mensagem?
+🔴 1 — Urgente: preciso falar com o Luis o quanto antes.
+🟡 2 — Normal: é importante, mas pode aguardar um pouco.
+🤎 3 — Sem pressa: o Luis pode responder quando estiver disponível.
+É só responder com o número correspondente!
+
+Observação: foi uma escolha do usuário mencionar na mensagem inicial que o LuLi é um projeto pessoal relacionado aos conhecimentos adquiridos na graduação em Engenharia de Software.
+
+5.2. Pergunta de urgência
+
+Como você classificaria a urgência da sua mensagem?
+🔴 1 — Urgente: preciso falar com o Luis o quanto antes.
+🟡 2 — Normal: é importante, mas pode aguardar um pouco.
+🤎 3 — Sem pressa: o Luis pode responder quando estiver disponível.
+É só responder com o número correspondente!
+
+5.3. Pergunta sobre o assunto
+
+Perfeito! Agora me conta: sobre qual assunto você gostaria de falar com o Luis?
+Pode escrever uma breve descrição ou explicar com mais detalhes, como preferir. Assim consigo organizar melhor sua mensagem. 😊
+
+5.4. Confirmação de registro
+
+Tudo certo! Sua mensagem foi registrada com sucesso. ✨
+O LuLi já organizou as informações para que o Luis possa consultá-las.
+Obrigado por entrar em contato! Assim que estiver disponível, ele poderá dar continuidade à conversa.
+— LuLi 🤎
+
+5.5. Quando Luis assume manualmente
+
+O Luis assumiu esta conversa! 😊
+A partir de agora, você está falando diretamente com ele.
+— LuLi 🤎
+
+Regra técnica: a automação pausa somente para esse contato/conversa e só volta quando Luis reativar manualmente.
+
+5.6. Fora do horário
+
+Olá! Tudo bem? 😊
+No momento, o Luis não está disponível para responder.
+Mas não se preocupe: sua mensagem será registrada para que ele possa consultá-la posteriormente.
+Assim que estiver disponível, poderá dar continuidade ao atendimento.
+Obrigado pela compreensão!
+— LuLi 🤎
+
+5.7. Quando a urgência não for informada
+
+Sem problemas! 😊
+Você pode continuar escrevendo sua mensagem normalmente.
+Vou registrá-la como urgência não informada para que nenhuma informação seja perdida.
+— LuLi 🤎
+
+5.8. Mensagem adicional na mesma conversa
+
+Recebi sua nova mensagem! 😊
+Vou adicioná-la ao histórico desta conversa para que o Luis possa acompanhar tudo.
+— LuLi 🤎
+
+Regra: acrescentar a mensagem ao mesmo histórico, preservar ordem e conteúdo original.
+
+5.9. Encerramento
+
+Prontinho! Esta conversa foi encerrada. 😊
+Obrigado por entrar em contato e até a próxima!
+— LuLi 🤎
+
+5.10. Reativação da automação
+
+Oii novamente! 😊
+O atendimento automático está disponível outra vez.
+Se precisar de ajuda, pode me contar por aqui!
+— LuLi 🤎
+
+==================================================
+6. PAINEL / FUNCIONALIDADES PLANEJADAS
+==================================================
+
+Menu e áreas previstas:
+- Visão geral: mensagens urgentes, não lidas, aguardando e resolvidas.
+- Central de mensagens.
+- Contatos: favoritos, prioritários e VIP.
+- Categorias e prioridades.
+- Automações.
+- Notificações.
+- Tarefas e lembretes.
+- Relatórios.
+- Configurações.
+
+Categorias iniciais sugeridas:
+- Faculdade
+- Trabalho
+- Família
+- Amigos
+- Compromissos
+- Pessoal
+- Outros
+As categorias devem poder ser personalizadas.
+
+Estados de conversa:
+- Automático
+- Manual
+- Encerrado
+
+Ações:
+- Assumir conversa: muda para Manual e pausa automação naquele contato.
+- Reativar automação: permite que o LuLi volte a responder.
+- Encerrar: marca a conversa como encerrada e envia a despedida aprovada.
+- Reabrir: comportamento a definir durante a implementação.
+
+Notificações:
+- Desejo de receber notificações mesmo quando o painel não estiver aberto.
+- Implementar com Web Push/Service Worker, se viável no ambiente escolhido.
+- Não prometer entrega se o aparelho estiver desligado, sem internet, sem permissão ou se o sistema/navegador bloquear o processo.
+
+Possíveis tabelas futuras no banco:
+- profiles
+- contacts
+- conversations
+- messages
+- categories
+- priorities
+- settings
+- automation_rules
+- activity_logs
+- push_subscriptions
+
+Os números de exemplo usados em ideias de painel são apenas dados fictícios de demonstração, não estatísticas reais.
+
+==================================================
+7. DIREÇÃO VISUAL
+==================================================
+
+Preferência geral: visual profissional, moderno, intuitivo e acessível, sem complexidade visual desnecessária.
+
+Paleta inicial sugerida:
+- Marrom café: #35251F
+- Terracota escuro: #713D32
+- Cobre: #A65E3B
+- Dourado envelhecido: #C19A62
+- Creme: #E8DCC7
+- Fundo claro: #F8F5EF
+- Oliva queimado: #8A704A (apenas como possível detalhe)
+
+Evitar verde como cor dominante.
+Manter contraste e legibilidade, foco visível para teclado, estrutura semântica e suporte a preferência por movimento reduzido.
+A interface deve funcionar bem em celular e desktop.
+A identidade visual ainda pode ser refinada; a paleta acima é uma direção inicial, não uma decisão imutável.
+
+==================================================
+8. REPOSITÓRIO E ESTADO ATUAL DO DESENVOLVIMENTO
+==================================================
+
+Repositório GitHub:
+https://github.com/luisoquintanilha-prog/Luisi-assistente
+
+Visibilidade: privado.
+Branch principal: main.
+
+README inicial criado no repositório em commit:
+93d021446b36132efe37a124a8177689b959a8d6
+
+Estrutura inicial criada em 07/12/2026:
+- index.html
+- css/style.css
+- css/responsive.css
+- js/app.js
+- .gitignore
+- assets/images/.gitkeep
+- assets/icons/.gitkeep
+- README.md (já existia)
+
+O index.html atual é apenas uma página inicial simples de apresentação do projeto, com o texto "LuLi está em desenvolvimento". Ainda não é o painel funcional.
+Os estilos iniciais usam a paleta sugerida, incluem ajustes responsivos, foco visível e respeito à preferência por movimento reduzido.
+O JavaScript atual só atualiza o ano no rodapé.
+Ainda não foram conectados Supabase, WhatsApp, autenticação ou notificações.
+Nenhum número real do WhatsApp foi conectado.
+
+==================================================
+9. ORDEM DE DESENVOLVIMENTO
+==================================================
+
+1. Fundação:
+   - Estrutura do projeto e identidade visual.
+   - Planejar e criar projeto Supabase separado.
+   - Preparar conexão segura.
+
+2. Painel funcional:
+   - Visão geral.
+   - Mensagens e contatos.
+   - Categorias e prioridades.
+   - Persistência dos dados.
+
+3. Automação:
+   - Simulador de conversas.
+   - Mensagens aprovadas.
+   - Regras de urgência.
+   - Pausa por contato e retomada manual.
+
+4. Recursos adicionais:
+   - PWA.
+   - Notificações.
+   - Relatórios.
+   - Configurações e horários.
+
+5. WhatsApp:
+   - Investigar e implementar integração oficial da Meta.
+   - Testar com número de teste.
+   - Só depois avaliar número definitivo, custos e regras atuais.
+
+==================================================
+10. COMO RETOMAR EM OUTRA CONVERSA
+==================================================
+
+Envie este arquivo e diga algo como:
+
+"Este é o documento de decisões do meu projeto Luisi/LuLi. Leia tudo, mantenha as decisões já aprovadas e continue do ponto em que paramos. O repositório é https://github.com/luisoquintanilha-prog/Luisi-assistente. Até agora criamos a página inicial e a estrutura básica. Quero seguir passo a passo, sem refazer o que já está pronto."
+
+Se houver dúvida sobre o estado real do código, conferir o repositório antes de alterar arquivos.
+Não assumir que itens do planejamento já foram implementados.
+Manter o orçamento de R$ 0,00 como requisito e avisar quando alguma ideia puder gerar custos.
+
+FIM DO DOCUMENTO
