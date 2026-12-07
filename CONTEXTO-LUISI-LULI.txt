@@ -7,10 +7,9 @@ Este arquivo reúne as decisões tomadas até agora para que o projeto possa ser
 1. IDENTIDADE E NOMES
 ==================================================
 
-Marca principal: Luisi
-Primeiro produto: LuLi
-Grafia escolhida: "Luisi" (não "LuiSi") e "LuLi".
-A preocupação de que "LuLi" lembra o nome de usuário de uma amiga foi discutida, mas a decisão foi manter LuLi.
+Marca e assistente virtual: Luisi
+Grafia escolhida: "Luisi" (não "LuiSi").
+A preocupação de que "Luisi" lembra o nome de usuário de uma amiga foi discutida, mas a decisão foi manter Luisi.
 
 Interpretação criativa proposta para o nome Luisi:
 - "LUI" faz referência a Luis.
@@ -21,8 +20,8 @@ Frase principal: "Tecnologia com propósito."
 Outra frase considerada: "Tecnologia que aproxima, inteligência que organiza."
 
 Arquitetura:
-- Luisi: marca/ecossistema principal, que poderá abrigar outros produtos digitais.
-- LuLi: assistente virtual para organizar mensagens e contatos.
+- Luisi: nome da marca e do próprio assistente virtual.
+- O painel web é a primeira interface do projeto. Produtos futuros poderão receber nomes próprios, mas nenhum outro nome está definido.
 
 A disponibilidade de marca/nome ainda não foi verificada no INPI. Não considerar o nome juridicamente registrado ou garantido.
 
@@ -30,11 +29,11 @@ A disponibilidade de marca/nome ainda não foi verificada no INPI. Não consider
 2. OBJETIVO DO LULI
 ==================================================
 
-O LuLi será um assistente virtual para ajudar a organizar mensagens recebidas pelo WhatsApp.
+O Luisi será um assistente virtual para ajudar a organizar mensagens recebidas pelo WhatsApp.
 
 Ideia central:
 - Uma pessoa envia uma mensagem.
-- O LuLi responde automaticamente, se a automação estiver ativa.
+- O Luisi responde automaticamente, se a automação estiver ativa.
 - O assistente pode perguntar a urgência e o assunto.
 - A mensagem e as respostas ficam organizadas em um painel.
 - Luis pode assumir manualmente uma conversa.
@@ -87,12 +86,12 @@ Segurança:
 4. COMPORTAMENTO E REGRAS DO ASSISTENTE
 ==================================================
 
-Nome: LuLi
+Nome: Luisi
 Personalidade: amigável.
 Papel: assistente virtual do Luis.
 Idioma: português brasileiro.
 Emojis: uso moderado.
-Assinatura: "LuLi 🤎"
+Assinatura: "Luisi 🤎"
 
 Preferências aprovadas:
 - Fora do horário: resposta educada/polida, informando que Luis não está disponível e que a mensagem será registrada.
@@ -122,7 +121,7 @@ Importante:
 5.1. Mensagem inicial / boas-vindas
 
 Oii! Tudo bem? 😊
-Eu sou o LuLi, assistente virtual do Luis!
+Eu sou o Luisi, assistente virtual do Luis!
 Fui desenvolvido como um projeto pessoal, a partir dos conhecimentos que ele vem adquirindo durante a graduação em Engenharia de Software. Minha função é ajudá-lo a organizar suas mensagens e acompanhar os contatos recebidos.
 Para começar, gostaria de saber: qual é a urgência da sua mensagem?
 🔴 1 — Urgente: preciso falar com o Luis o quanto antes.
@@ -130,7 +129,7 @@ Para começar, gostaria de saber: qual é a urgência da sua mensagem?
 🤎 3 — Sem pressa: o Luis pode responder quando estiver disponível.
 É só responder com o número correspondente!
 
-Observação: foi uma escolha do usuário mencionar na mensagem inicial que o LuLi é um projeto pessoal relacionado aos conhecimentos adquiridos na graduação em Engenharia de Software.
+Observação: foi uma escolha do usuário mencionar na mensagem inicial que o Luisi é um projeto pessoal relacionado aos conhecimentos adquiridos na graduação em Engenharia de Software.
 
 5.2. Pergunta de urgência
 
@@ -148,15 +147,15 @@ Pode escrever uma breve descrição ou explicar com mais detalhes, como preferir
 5.4. Confirmação de registro
 
 Tudo certo! Sua mensagem foi registrada com sucesso. ✨
-O LuLi já organizou as informações para que o Luis possa consultá-las.
+O Luisi já organizou as informações para que o Luis possa consultá-las.
 Obrigado por entrar em contato! Assim que estiver disponível, ele poderá dar continuidade à conversa.
-— LuLi 🤎
+— Luisi 🤎
 
 5.5. Quando Luis assume manualmente
 
 O Luis assumiu esta conversa! 😊
 A partir de agora, você está falando diretamente com ele.
-— LuLi 🤎
+— Luisi 🤎
 
 Regra técnica: a automação pausa somente para esse contato/conversa e só volta quando Luis reativar manualmente.
 
@@ -167,20 +166,20 @@ No momento, o Luis não está disponível para responder.
 Mas não se preocupe: sua mensagem será registrada para que ele possa consultá-la posteriormente.
 Assim que estiver disponível, poderá dar continuidade ao atendimento.
 Obrigado pela compreensão!
-— LuLi 🤎
+— Luisi 🤎
 
 5.7. Quando a urgência não for informada
 
 Sem problemas! 😊
 Você pode continuar escrevendo sua mensagem normalmente.
 Vou registrá-la como urgência não informada para que nenhuma informação seja perdida.
-— LuLi 🤎
+— Luisi 🤎
 
 5.8. Mensagem adicional na mesma conversa
 
 Recebi sua nova mensagem! 😊
 Vou adicioná-la ao histórico desta conversa para que o Luis possa acompanhar tudo.
-— LuLi 🤎
+— Luisi 🤎
 
 Regra: acrescentar a mensagem ao mesmo histórico, preservar ordem e conteúdo original.
 
@@ -188,14 +187,14 @@ Regra: acrescentar a mensagem ao mesmo histórico, preservar ordem e conteúdo o
 
 Prontinho! Esta conversa foi encerrada. 😊
 Obrigado por entrar em contato e até a próxima!
-— LuLi 🤎
+— Luisi 🤎
 
 5.10. Reativação da automação
 
 Oii novamente! 😊
 O atendimento automático está disponível outra vez.
 Se precisar de ajuda, pode me contar por aqui!
-— LuLi 🤎
+— Luisi 🤎
 
 ==================================================
 6. PAINEL / FUNCIONALIDADES PLANEJADAS
@@ -229,7 +228,7 @@ Estados de conversa:
 
 Ações:
 - Assumir conversa: muda para Manual e pausa automação naquele contato.
-- Reativar automação: permite que o LuLi volte a responder.
+- Reativar automação: permite que o Luisi volte a responder.
 - Encerrar: marca a conversa como encerrada e envia a despedida aprovada.
 - Reabrir: comportamento a definir durante a implementação.
 
@@ -295,9 +294,13 @@ Estrutura inicial criada em 07/12/2026:
 - assets/icons/.gitkeep
 - README.md (já existia)
 
-O index.html atual é apenas uma página inicial simples de apresentação do projeto, com o texto "LuLi está em desenvolvimento". Ainda não é o painel funcional.
-Os estilos iniciais usam a paleta sugerida, incluem ajustes responsivos, foco visível e respeito à preferência por movimento reduzido.
-O JavaScript atual só atualiza o ano no rodapé.
+O index.html agora apresenta um protótipo navegável do painel do Luisi.
+Arquivos adicionais do painel:
+- css/dashboard.css
+- js/dashboard.js
+
+O protótipo inclui navegação entre Visão geral, Mensagens, Contatos, Automações e Configurações; indicadores ilustrativos; conversas fictícias; layout responsivo; menu móvel; foco visível e respeito à preferência por movimento reduzido.
+Os dados são exclusivamente demonstrativos. Ainda não há banco, autenticação, integração com WhatsApp nem envio/recebimento real de mensagens.
 Ainda não foram conectados Supabase, WhatsApp, autenticação ou notificações.
 Nenhum número real do WhatsApp foi conectado.
 
@@ -339,10 +342,22 @@ Nenhum número real do WhatsApp foi conectado.
 
 Envie este arquivo e diga algo como:
 
-"Este é o documento de decisões do meu projeto Luisi/LuLi. Leia tudo, mantenha as decisões já aprovadas e continue do ponto em que paramos. O repositório é https://github.com/luisoquintanilha-prog/Luisi-assistente. Até agora criamos a página inicial e a estrutura básica. Quero seguir passo a passo, sem refazer o que já está pronto."
+"Este é o documento de decisões do meu projeto Luisi/Luisi. Leia tudo, mantenha as decisões já aprovadas e continue do ponto em que paramos. O repositório é https://github.com/luisoquintanilha-prog/Luisi-assistente. Até agora criamos a página inicial e a estrutura básica. Quero seguir passo a passo, sem refazer o que já está pronto."
 
 Se houver dúvida sobre o estado real do código, conferir o repositório antes de alterar arquivos.
 Não assumir que itens do planejamento já foram implementados.
 Manter o orçamento de R$ 0,00 como requisito e avisar quando alguma ideia puder gerar custos.
 
 FIM DO DOCUMENTO
+
+
+==================================================
+11. IDENTIDADE VISUAL ATUALIZADA DO MASCOTE
+==================================================
+
+Nome do personagem: Luisi (o próprio assistente virtual).
+Conceito aprovado: robô humanoide pequeno, acolhedor e elegante, com aparência tecnológica e expressões digitais.
+Elemento característico: uma pequena forma de sol abstrato presa à ponta de uma antena curva no topo da cabeça. O sol não tem rosto nem sorriso; deve ter raios assimétricos e desenho próprio, evitando aparência de emoji genérico.
+Paleta do personagem: marrom café, creme, cobre e dourado/âmbar quente, coerente com a identidade visual do projeto.
+O personagem deve parecer um companheiro digital, não um animal e nem um brinquedo infantil.
+A última ficha visual gerada em 07/12/2026 foi aprovada como conceito final desta etapa. O arquivo de imagem ainda não foi incorporado ao repositório.
