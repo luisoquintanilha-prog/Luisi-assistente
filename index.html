@@ -8,13 +8,37 @@
   <title>Luisi — Painel</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/auth.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/dashboard.js" defer></script>
+  <script src="js/auth.js" defer></script>
 </head>
 <body class="dashboard-body">
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-  <div class="dashboard-shell">
+  <main class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+    <section class="auth-card">
+      <a class="auth-brand" href="./" aria-label="Luisi, página inicial">
+        <span class="auth-brand-sun" aria-hidden="true">☼</span>
+        <span><strong>Luisi</strong><small>Tecnologia com propósito.</small></span>
+      </a>
+      <p class="auth-eyebrow">SEU ESPAÇO, COM TRANQUILIDADE</p>
+      <h1 id="auth-title">Boas-vindas de volta.</h1>
+      <p class="auth-description">Entre na sua conta para acompanhar suas conversas e organizar o que merece sua atenção.</p>
+      <form id="login-form" class="auth-form" novalidate>
+        <label for="login-email">E-mail</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" placeholder="seu@email.com" required>
+        <label for="login-password">Senha</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+        <p id="login-error" class="auth-message" role="alert" aria-live="polite" hidden></p>
+        <button id="login-submit" class="auth-submit" type="submit">Entrar no Luisi</button>
+      </form>
+      <p class="auth-private-note"><span aria-hidden="true">◆</span> Acesso privado. Novas contas não podem ser criadas por esta tela.</p>
+    </section>
+    <footer class="auth-footer">Luisi <span aria-hidden="true">·</span> Tecnologia com propósito.</footer>
+  </main>
+
+  <div class="dashboard-shell" id="dashboard-shell" hidden>
     <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
       <a class="sidebar-brand" href="./" aria-label="Luisi, início do painel">
         <span class="brand-sun" aria-hidden="true"><span>☼</span></span>
@@ -43,7 +67,8 @@
         </div>
         <div class="topbar-actions">
           <button class="icon-button" type="button" aria-label="Notificações de demonstração" data-demo-action="As notificações serão configuradas em uma próxima etapa.">♧</button>
-          <div class="profile-chip"><span class="profile-avatar" aria-hidden="true">L</span><span>Meu espaço</span></div>
+          <div class="profile-chip"><span class="profile-avatar" aria-hidden="true">L</span><span id="profile-email">Meu espaço</span></div>
+          <button class="logout-button" id="logout-button" type="button">Sair</button>
         </div>
       </header>
 
