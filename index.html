@@ -132,9 +132,7 @@
                     </select>
                   </label>
                   <label>Categoria
-                    <select id="contact-category">
-                      <option>Faculdade</option><option>Trabalho</option><option>Família</option><option>Amigos</option><option>Compromissos</option><option>Pessoal</option><option>Outros</option>
-                    </select>
+                    <select id="contact-category" aria-label="Categoria do contato"></select>
                   </label>
                 </div>
               </section>
@@ -152,7 +150,18 @@
       </section>
       <section class="page-section" data-section="contacts" aria-labelledby="contacts-title">
         <div class="page-heading"><div><h2 id="contacts-title">Contatos</h2><p>Organize pessoas importantes e seus marcadores.</p></div></div>
-        <div class="contacts-toolbar"><p>Marque contatos importantes e organize-os por categoria.</p><label class="filter-select-label"><span class="sr-only">Filtrar contatos</span><select id="contacts-filter"><option value="all">Todos os contatos</option><option value="favorite">Favoritos</option><option value="priority">Prioritários</option><option value="vip">VIP</option></select></label></div><div id="contacts-grid" class="contacts-grid"></div><p class="inbox-feedback" id="contacts-feedback" role="status" aria-live="polite">As alterações feitas aqui também aparecem na conversa.</p>
+        <div class="contacts-toolbar"><p>Marque contatos importantes e organize-os por categoria.</p><label class="filter-select-label"><span class="sr-only">Filtrar contatos</span><select id="contacts-filter"><option value="all">Todos os contatos</option><option value="favorite">Favoritos</option><option value="priority">Prioritários</option><option value="vip">VIP</option></select></label></div>
+        <section class="category-manager" aria-labelledby="category-manager-title">
+          <div class="category-manager-heading"><div><h3 id="category-manager-title">Minhas categorias</h3><p>Crie e ajuste categorias para organizar seus contatos.</p></div></div>
+          <form id="category-form" class="category-form">
+            <label class="sr-only" for="new-category-name">Nome da nova categoria</label>
+            <input id="new-category-name" type="text" maxlength="30" placeholder="Ex.: Projetos pessoais" required>
+            <button class="primary-button" type="submit">Adicionar categoria</button>
+          </form>
+          <p id="category-feedback" class="category-feedback" role="status" aria-live="polite">As categorias iniciais podem ser renomeadas ou removidas quando não estiverem em uso.</p>
+          <div id="category-list" class="category-list"></div>
+        </section>
+        <div id="contacts-grid" class="contacts-grid"></div><p class="inbox-feedback" id="contacts-feedback" role="status" aria-live="polite">As alterações feitas aqui também aparecem na conversa.</p>
       </section>
       <section class="page-section" data-section="automations" aria-labelledby="automations-title">
         <div class="page-heading"><div><h2 id="automations-title">Automações</h2><p>Defina quando e como o assistente deve responder.</p></div></div>
