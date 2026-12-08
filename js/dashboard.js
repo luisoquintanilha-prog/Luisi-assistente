@@ -116,6 +116,7 @@ categorySupabase?.auth.onAuthStateChange((event, session) => {
     activeConversationId = null;
     const replyInput = document.querySelector("#reply-input");
     if (replyInput) replyInput.value = "";
+    renderQuickReplies();
     const draftStatus = document.querySelector("#reply-draft-status");
     if (draftStatus) draftStatus.textContent = "Rascunho salvo automaticamente neste dispositivo.";
     renderCategoryManager();
@@ -126,6 +127,7 @@ categorySupabase?.auth.onAuthStateChange((event, session) => {
     return;
   }
   if (session?.user && ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event)) {
+    queueMicrotask(() => renderQuickReplies());
     queueMicrotask(async () => { await loadCategoriesForUser(session.user.id); await loadWorkspaceData(session.user.id); });
   }
 });
@@ -312,6 +314,55 @@ function syncContactSnapshot(conversation, patch) {
 function showSaveError(error, fallback) {
   console.error("Luisi save:", error);
   if (inboxFeedback) inboxFeedback.textContent = error?.message || fallback;
+}
+
+function quickRepliesStorageKey() {
+  return workspaceUserId ? `luisi:quick-replies:${workspaceUserId}` : null;
+}
+
+function loadQuickReplies() {
+  const key = quickRepliesStorageKey();
+  if (!key) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((item) =>
+      item && typeof item.id === "string" &&
+      typeof item.title === "string" &&
+      typeof item.text === "string"
+    ) : [];
+  } catch (error) {
+    console.warn("Luisi quick replies read:", error);
+    return [];
+  }
+}
+
+function saveQuickReplies(items) {
+  const key = quickRepliesStorageKey();
+  if (!key) return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+    return true;
+  } catch (error) {
+    console.warn("Luisi quick replies save:", error);
+    return false;
+  }
+}
+
+function renderQuickReplies() {
+  const select = document.querySelector("#quick-reply-select");
+  const feedback = document.querySelector("#quick-reply-feedback");
+  if (!select) return;
+  const items = loadQuickReplies();
+  const previous = select.value;
+  select.innerHTML = '<option value="">Escolha uma resposta rápida</option>' +
+    items.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.title)}</option>`).join("");
+  if (items.some((item) => item.id === previous)) select.value = previous;
+  const disabled = items.length === 0;
+  const insertButton = document.querySelector("#insert-quick-reply");
+  const deleteButton = document.querySelector("#delete-quick-reply");
+  if (insertButton) insertButton.disabled = disabled;
+  if (deleteButton) deleteButton.disabled = disabled;
+  if (feedback && !items.length) feedback.textContent = "Suas mensagens frequentes aparecerão aqui.";
 }
 
 function draftStorageKey(conversationId) {
@@ -1159,6 +1210,64 @@ document.querySelector("#thread-resolve")?.addEventListener("click", async (even
   }
 });
 
+document.querySelector("#insert-quick-reply")?.addEventListener("click", () => {
+  const select = document.querySelector("#quick-reply-select");
+  const input = document.querySelector("#reply-input");
+  const item = loadQuickReplies().find((reply) => reply.id === select?.value);
+  const feedback = document.querySelector("#quick-reply-feedback");
+  if (!item || !input) return;
+  const separator = input.value.trim() ? "\\n" : "";
+  input.value = input.value + separator + item.text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  if (feedback) feedback.textContent = `"${item.title}" inserida no campo de resposta.`;
+  input.focus();
+});
+
+document.querySelector("#save-quick-reply")?.addEventListener("click", () => {
+  const title = window.prompt("Nome curto para esta resposta rápida:");
+  if (title === null) return;
+  const cleanTitle = title.trim();
+  if (!cleanTitle || cleanTitle.length > 40) {
+    window.alert("Use um nome entre 1 e 40 caracteres.");
+    return;
+  }
+  const text = window.prompt("Digite o texto da resposta rápida:");
+  if (text === null) return;
+  const cleanText = text.trim();
+  if (!cleanText || cleanText.length > 1000) {
+    window.alert("A resposta precisa ter entre 1 e 1.000 caracteres.");
+    return;
+  }
+  const items = loadQuickReplies();
+  if (items.length >= 30) {
+    window.alert("Você já atingiu o limite de 30 respostas rápidas.");
+    return;
+  }
+  if (items.some((item) => item.title.toLocaleLowerCase("pt-BR") === cleanTitle.toLocaleLowerCase("pt-BR"))) {
+    window.alert("Já existe uma resposta rápida com esse nome.");
+    return;
+  }
+  items.push({ id: `qr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title: cleanTitle, text: cleanText });
+  const saved = saveQuickReplies(items);
+  renderQuickReplies();
+  const select = document.querySelector("#quick-reply-select");
+  if (saved && select) select.value = items[items.length - 1].id;
+  const feedback = document.querySelector("#quick-reply-feedback");
+  if (feedback) feedback.textContent = saved ? "Resposta rápida salva neste dispositivo." : "Não foi possível salvar neste navegador.";
+});
+
+document.querySelector("#delete-quick-reply")?.addEventListener("click", () => {
+  const select = document.querySelector("#quick-reply-select");
+  const selected = loadQuickReplies().find((item) => item.id === select?.value);
+  if (!selected) return;
+  if (!window.confirm(`Excluir a resposta rápida "${selected.title}"?`)) return;
+  const remaining = loadQuickReplies().filter((item) => item.id !== selected.id);
+  const saved = saveQuickReplies(remaining);
+  renderQuickReplies();
+  const feedback = document.querySelector("#quick-reply-feedback");
+  if (feedback) feedback.textContent = saved ? "Resposta rápida excluída." : "Não foi possível atualizar as respostas neste navegador.";
+});
+
 document.querySelector("#reply-input")?.addEventListener("input", (event) => {
   const conversation = getConversation(activeConversationId);
   if (!conversation) return;
@@ -1254,6 +1363,7 @@ document.querySelectorAll("[data-demo-action]").forEach((button) => {
 });
 
 renderInbox();
+renderQuickReplies();
 renderCategoryManager();
 renderContacts();
 updateDashboardCounts();
