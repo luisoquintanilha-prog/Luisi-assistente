@@ -253,6 +253,55 @@ async function loadWorkspaceData(expectedUserId) {
   }
 }
 
+async function verifyWorkspaceSession() {
+  if (!categorySupabase || !workspaceUserId) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  const { data, error } = await categorySupabase.auth.getUser();
+  if (error) throw error;
+  if (!data?.user || data.user.id !== workspaceUserId) throw new Error("A sessão mudou. Atualize a página e entre novamente.");
+  return data.user;
+}
+
+async function updateOwnedRecord(table, id, patch) {
+  const user = await verifyWorkspaceSession();
+  const { data, error } = await categorySupabase
+    .from(table)
+    .update(patch)
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("O registro não foi encontrado ou você não tem permissão para alterá-lo.");
+  return data;
+}
+
+async function saveContactPatch(conversation, patch) {
+  if (!conversation?.contactId) throw new Error("Este contato não está disponível.");
+  return updateOwnedRecord("contacts", conversation.contactId, patch);
+}
+
+async function saveConversationPatch(conversation, patch) {
+  if (!conversation?.id) throw new Error("Esta conversa não está disponível.");
+  return updateOwnedRecord("conversations", conversation.id, patch);
+}
+
+function syncContactSnapshot(conversation, patch) {
+  const contact = workspaceContacts.find((item) => item.id === conversation.contactId);
+  if (!contact) return;
+  if (Object.prototype.hasOwnProperty.call(patch, "favorite")) contact.favorite = patch.favorite;
+  if (Object.prototype.hasOwnProperty.call(patch, "priority")) contact.priority = patch.priority;
+  if (Object.prototype.hasOwnProperty.call(patch, "category_id")) {
+    contact.categoryId = patch.category_id;
+    contact.category = categoryRecords.find((item) => item.id === patch.category_id)?.name || "Sem categoria";
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, "notes")) contact.notes = patch.notes;
+}
+
+function showSaveError(error, fallback) {
+  console.error("Luisi save:", error);
+  if (inboxFeedback) inboxFeedback.textContent = error?.message || fallback;
+}
+
 function getConversation(id) {
   return workspaceConversations.find((conversation) => conversation.id === id);
 }
@@ -357,15 +406,24 @@ function escapeHtml(value) {
   }[character]));
 }
 
-function selectConversation(id) {
+async function selectConversation(id) {
   activeConversationId = id;
   const conversation = getConversation(id);
-  if (conversation) conversation.unread = false;
+  if (conversation?.unread) {
+    try {
+      await saveConversationPatch(conversation, { unread: false });
+      conversation.unread = false;
+      if (inboxFeedback) inboxFeedback.textContent = `Conversa com ${conversation.name} marcada como lida e salva.`;
+    } catch (error) {
+      showSaveError(error, "Não foi possível atualizar o status de leitura.");
+    }
+  } else if (inboxFeedback && conversation) {
+    inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada.`;
+  }
   renderInbox();
   renderThread();
   renderContacts();
   updateDashboardCounts();
-  if (inboxFeedback && conversation) inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada. A atualização de leitura será sincronizada na próxima etapa.`;
 }
 
 function renderCategoryManager() {
@@ -556,35 +614,74 @@ clearFilterButton?.addEventListener("click", () => setMessageFilter("all"));
 inboxFilter?.addEventListener("change", () => setMessageFilter(inboxFilter.value));
 inboxSearch?.addEventListener("input", renderInbox);
 
-document.querySelector("#contact-favorite")?.addEventListener("click", () => {
-  const contact = getConversation(activeConversationId);
-  if (!contact) return;
-  contact.favorite = !contact.favorite;
-  const linkedContact = workspaceContacts.find((item) => item.id === contact.contactId);
-  if (linkedContact) linkedContact.favorite = contact.favorite;
-  renderThread(); renderInbox(); renderContacts();
-  if (inboxFeedback) inboxFeedback.textContent = contact.favorite
-    ? `${contact.name} foi adicionado aos favoritos.`
-    : `${contact.name} foi removido dos favoritos.`;
+document.querySelector("#contact-favorite")?.addEventListener("click", async () => {
+  const conversation = getConversation(activeConversationId);
+  const button = document.querySelector("#contact-favorite");
+  if (!conversation || !button) return;
+  const nextValue = !conversation.favorite;
+  button.disabled = true;
+  try {
+    await saveContactPatch(conversation, { favorite: nextValue });
+    conversation.favorite = nextValue;
+    syncContactSnapshot(conversation, { favorite: nextValue });
+    renderThread(); renderInbox(); renderContacts();
+    if (inboxFeedback) inboxFeedback.textContent = nextValue
+      ? `${conversation.name} foi adicionado aos favoritos e a alteração foi salva.`
+      : `${conversation.name} foi removido dos favoritos e a alteração foi salva.`;
+  } catch (error) {
+    showSaveError(error, "Não foi possível salvar o favorito.");
+  } finally {
+    button.disabled = false;
+  }
 });
-document.querySelector("#contact-priority")?.addEventListener("change", (event) => {
-  const contact = getConversation(activeConversationId);
-  if (!contact) return;
-  contact.priority = event.target.value;
-  const linkedContact = workspaceContacts.find((item) => item.id === contact.contactId);
-  if (linkedContact) linkedContact.priority = contact.priority;
-  renderThread(); renderInbox(); renderContacts();
-  if (inboxFeedback) inboxFeedback.textContent = `Classificação de ${contact.name}: ${contactPriorityLabels[contact.priority]}.`;
+
+document.querySelector("#contact-priority")?.addEventListener("change", async (event) => {
+  const conversation = getConversation(activeConversationId);
+  if (!conversation) return;
+  const select = event.target;
+  const previous = conversation.priority || "none";
+  const nextValue = select.value;
+  select.disabled = true;
+  try {
+    await saveContactPatch(conversation, { priority: nextValue });
+    conversation.priority = nextValue;
+    syncContactSnapshot(conversation, { priority: nextValue });
+    renderThread(); renderInbox(); renderContacts();
+    if (inboxFeedback) inboxFeedback.textContent = `Classificação de ${conversation.name} salva: ${contactPriorityLabels[nextValue]}.`;
+  } catch (error) {
+    select.value = previous;
+    showSaveError(error, "Não foi possível salvar a classificação.");
+  } finally {
+    select.disabled = false;
+  }
 });
-document.querySelector("#contact-category")?.addEventListener("change", (event) => {
-  const contact = getConversation(activeConversationId);
-  if (!contact) return;
-  contact.category = event.target.value;
-  const linkedContact = workspaceContacts.find((item) => item.id === contact.contactId);
-  if (linkedContact) linkedContact.category = contact.category;
-  renderCategoryManager();
-  renderThread(); renderInbox(); renderContacts();
-  if (inboxFeedback) inboxFeedback.textContent = `Categoria de ${contact.name} alterada para ${contact.category}.`;
+
+document.querySelector("#contact-category")?.addEventListener("change", async (event) => {
+  const conversation = getConversation(activeConversationId);
+  if (!conversation) return;
+  const select = event.target;
+  const previous = conversation.category;
+  const nextName = select.value;
+  const category = categoryRecords.find((item) => item.name === nextName);
+  if (!category) {
+    select.value = previous;
+    if (inboxFeedback) inboxFeedback.textContent = "Essa categoria ainda não foi sincronizada. Atualize a página e tente novamente.";
+    return;
+  }
+  select.disabled = true;
+  try {
+    await saveContactPatch(conversation, { category_id: category.id });
+    conversation.category = category.name;
+    syncContactSnapshot(conversation, { category_id: category.id });
+    renderCategoryManager();
+    renderThread(); renderInbox(); renderContacts();
+    if (inboxFeedback) inboxFeedback.textContent = `Categoria de ${conversation.name} salva: ${conversation.category}.`;
+  } catch (error) {
+    select.value = previous;
+    showSaveError(error, "Não foi possível salvar a categoria.");
+  } finally {
+    select.disabled = false;
+  }
 });
 contactsFilter?.addEventListener("change", renderContacts);
 categoryForm?.addEventListener("submit", async (event) => {
@@ -633,45 +730,111 @@ categoryForm?.addEventListener("submit", async (event) => {
   }
 });
 
-document.querySelector("#thread-mode")?.addEventListener("click", () => {
+document.querySelector("#thread-mode")?.addEventListener("click", async (event) => {
   const conversation = getConversation(activeConversationId);
-  if (!conversation) return;
-  conversation.mode = conversation.mode === "manual" ? "automatic" : "manual";
-  renderThread();
-  renderInbox();
-  if (inboxFeedback) inboxFeedback.textContent = conversation.mode === "manual"
-    ? `Você assumiu a conversa com ${conversation.name}. A automação está pausada apenas para este contato.`
-    : `A automação foi reativada para ${conversation.name}.`;
+  const button = event.currentTarget;
+  if (!conversation || !button) return;
+  const nextMode = conversation.mode === "manual" ? "automatic" : "manual";
+  button.disabled = true;
+  try {
+    await saveConversationPatch(conversation, { mode: nextMode });
+    conversation.mode = nextMode;
+    renderThread();
+    renderInbox();
+    if (inboxFeedback) inboxFeedback.textContent = nextMode === "manual"
+      ? `Atendimento manual ativado para ${conversation.name} e salvo.`
+      : `Atendimento automático reativado para ${conversation.name} e salvo.`;
+  } catch (error) {
+    showSaveError(error, "Não foi possível salvar o modo de atendimento.");
+  } finally {
+    button.disabled = false;
+  }
 });
 
-document.querySelector("#thread-resolve")?.addEventListener("click", () => {
+document.querySelector("#thread-resolve")?.addEventListener("click", async (event) => {
   const conversation = getConversation(activeConversationId);
-  if (!conversation) return;
-  conversation.status = conversation.status === "resolved" ? "open" : "resolved";
-  if (conversation.status === "resolved") conversation.needsReply = false;
-  renderThread();
-  renderInbox();
-  updateDashboardCounts();
-  if (inboxFeedback) inboxFeedback.textContent = conversation.status === "resolved"
-    ? `Conversa com ${conversation.name} encerrada nesta sessão. A sincronização das alterações será habilitada na próxima etapa.`
-    : `Conversa com ${conversation.name} reaberta nesta sessão. A sincronização das alterações será habilitada na próxima etapa.`;
+  const button = event.currentTarget;
+  if (!conversation || !button) return;
+  const nextStatus = conversation.status === "resolved" ? "open" : "resolved";
+  button.disabled = true;
+  try {
+    await saveConversationPatch(conversation, nextStatus === "resolved"
+      ? { status: nextStatus, needs_reply: false }
+      : { status: nextStatus });
+    conversation.status = nextStatus;
+    if (nextStatus === "resolved") conversation.needsReply = false;
+    renderThread();
+    renderInbox();
+    updateDashboardCounts();
+    if (inboxFeedback) inboxFeedback.textContent = nextStatus === "resolved"
+      ? `Conversa com ${conversation.name} encerrada e salva.`
+      : `Conversa com ${conversation.name} reaberta e salva.`;
+  } catch (error) {
+    showSaveError(error, "Não foi possível salvar o status da conversa.");
+  } finally {
+    button.disabled = false;
+  }
 });
 
-document.querySelector("#reply-form")?.addEventListener("submit", (event) => {
+document.querySelector("#reply-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const conversation = getConversation(activeConversationId);
   const input = document.querySelector("#reply-input");
-  const text = input?.value.trim();
-  if (!conversation || !text) return;
-  conversation.messages.push({ from: "owner", text, time: "Agora" });
-  conversation.needsReply = false;
-  conversation.status = "open";
-  if (conversation.mode !== "manual") conversation.mode = "manual";
-  input.value = "";
-  renderThread();
-  renderInbox();
-  updateDashboardCounts();
-  if (inboxFeedback) inboxFeedback.textContent = "Resposta adicionada apenas à visualização desta sessão. Nenhuma mensagem foi enviada pelo WhatsApp.";
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const messageText = input?.value.trim();
+  if (!conversation || !messageText || !workspaceUserId) return;
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Salvando...";
+  }
+  try {
+    const user = await verifyWorkspaceSession();
+    const { data: inserted, error: insertError } = await categorySupabase
+      .from("messages")
+      .insert({
+        user_id: user.id,
+        conversation_id: conversation.id,
+        sender: "owner",
+        content: messageText
+      })
+      .select("id, sender, content, created_at")
+      .single();
+    if (insertError) throw insertError;
+
+    const nextMode = "manual";
+    try {
+      await saveConversationPatch(conversation, { needs_reply: false, status: "open", mode: nextMode });
+    } catch (updateError) {
+      console.error("Luisi reply conversation update:", updateError);
+      if (inboxFeedback) inboxFeedback.textContent = "A resposta foi salva no histórico, mas não foi possível atualizar o status da conversa. Atualize a página para conferir.";
+    }
+
+    conversation.messages.push({
+      id: inserted.id,
+      from: inserted.sender,
+      text: inserted.content,
+      time: formatMessageTime(inserted.created_at),
+      createdAt: inserted.created_at
+    });
+    conversation.needsReply = false;
+    conversation.status = "open";
+    conversation.mode = nextMode;
+    input.value = "";
+    renderThread();
+    renderInbox();
+    updateDashboardCounts();
+    if (inboxFeedback && !inboxFeedback.textContent.includes("A resposta foi salva no histórico")) {
+      inboxFeedback.textContent = "Resposta salva no histórico do Luisi. Ela ainda não foi enviada pelo WhatsApp.";
+    }
+  } catch (error) {
+    showSaveError(error, "Não foi possível salvar a resposta.");
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Adicionar resposta";
+    }
+  }
 });
 
 menuButton?.addEventListener("click", () => {
