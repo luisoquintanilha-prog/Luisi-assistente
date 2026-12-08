@@ -83,6 +83,17 @@
           <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="waiting" aria-label="Abrir mensagens aguardando retorno"><span class="stat-top"><span>Aguardando</span><span class="stat-symbol" aria-hidden="true">◷</span></span><strong class="stat-number">00</strong><span class="stat-foot">Precisam de retorno <span class="card-arrow" aria-hidden="true">↗</span></span></a>
           <a class="stat-card stat-card-link" href="#messages" data-page="messages" data-filter="resolved" aria-label="Abrir mensagens resolvidas"><span class="stat-top"><span>Resolvidas</span><span class="stat-symbol" aria-hidden="true">✓</span></span><strong class="stat-number">00</strong><span class="stat-foot">Conversas encerradas <span class="card-arrow" aria-hidden="true">↗</span></span></a>
         </div>
+        <div id="attention-banner" class="attention-banner all-clear" role="status" aria-live="polite">
+          <span class="attention-banner-icon" aria-hidden="true">!</span>
+          <div class="attention-banner-copy">
+            <strong>Atenção necessária</strong>
+            <p id="attention-message">Carregando o resumo das suas conversas...</p>
+          </div>
+          <div class="attention-banner-actions">
+            <button class="attention-action attention-action-urgent" type="button" data-attention-filter="urgent">Urgentes <span id="attention-urgent-count">0</span></button>
+            <button class="attention-action" type="button" data-attention-filter="unread">Não lidas <span id="attention-unread-count">0</span></button>
+          </div>
+        </div>
         <div class="content-grid">
           <section class="panel" aria-labelledby="recent-title">
             <div class="panel-header"><h3 id="recent-title">Conversas recentes</h3><a class="text-link" href="#messages" data-page="messages">Ver todas</a></div>
