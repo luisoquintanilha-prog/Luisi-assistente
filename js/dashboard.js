@@ -21,8 +21,8 @@ let workspaceUserId = null;
 let workspaceLoadInProgress = false;
 let activeConversationId = null;
 let activeFilter = "all";
-const urgencyLabels = { urgent: "Urgente", normal: "Normal", calm: "Sem pressa" };
-const urgencyClasses = { urgent: "pill-urgent", normal: "pill-normal", calm: "pill-calm" };
+const urgencyLabels = { urgent: "Urgente", normal: "Normal", calm: "Sem pressa", uninformed: "Não classificada" };
+const urgencyClasses = { urgent: "pill-urgent", normal: "pill-normal", calm: "pill-calm", uninformed: "pill-calm" };
 
 const inboxList = document.querySelector("#conversation-items");
 const inboxSearch = document.querySelector("#conversation-search");
@@ -204,7 +204,7 @@ async function loadWorkspaceData(expectedUserId) {
         name: contact.name,
         initials: contact.initials,
         color: contact.color,
-        urgency: ["urgent", "normal", "calm"].includes(row.urgency) ? row.urgency : "normal",
+        urgency: ["urgent", "normal", "calm", "uninformed"].includes(row.urgency) ? row.urgency : "uninformed",
         unread: Boolean(row.unread),
         needsReply: Boolean(row.needs_reply),
         favorite: contact.favorite,
@@ -340,7 +340,7 @@ function renderInbox() {
     const urgency = `<span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>`;
     return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}">
       <span class="contact-avatar ${conversation.color}">${escapeHtml(conversation.initials)}</span>
-      <span class="inbox-preview"><strong>${escapeHtml(conversation.name)}</strong><span>${lastMessage?.text || "Sem mensagens"}</span></span>
+      <span class="inbox-preview"><strong>${escapeHtml(conversation.name)}</strong><span>${escapeHtml(lastMessage?.text || "Sem mensagens")}</span></span>
       <span class="inbox-item-meta"><time>${time}</time>${urgency}${unread}</span>
     </button>`;
   }).join("");
@@ -373,6 +373,8 @@ function renderThread() {
     favoriteButton.textContent = conversation.favorite ? "★ Favorito" : "☆ Favoritar";
     favoriteButton.setAttribute("aria-pressed", String(Boolean(conversation.favorite)));
   }
+  const urgencySelect = document.querySelector("#thread-urgency");
+  if (urgencySelect) urgencySelect.value = conversation.urgency || "uninformed";
   const prioritySelect = document.querySelector("#contact-priority");
   if (prioritySelect) prioritySelect.value = conversation.priority || "none";
   const categorySelect = document.querySelector("#contact-category");
@@ -679,6 +681,27 @@ document.querySelector("#contact-category")?.addEventListener("change", async (e
   } catch (error) {
     select.value = previous;
     showSaveError(error, "Não foi possível salvar a categoria.");
+  } finally {
+    select.disabled = false;
+  }
+});
+document.querySelector("#thread-urgency")?.addEventListener("change", async (event) => {
+  const conversation = getConversation(activeConversationId);
+  if (!conversation) return;
+  const select = event.target;
+  const previous = conversation.urgency || "uninformed";
+  const nextValue = select.value;
+  select.disabled = true;
+  try {
+    await saveConversationPatch(conversation, { urgency: nextValue });
+    conversation.urgency = nextValue;
+    renderThread();
+    renderInbox();
+    updateDashboardCounts();
+    if (inboxFeedback) inboxFeedback.textContent = `Urgência de ${conversation.name} salva: ${urgencyLabels[nextValue]}.`;
+  } catch (error) {
+    select.value = previous;
+    showSaveError(error, "Não foi possível salvar a urgência.");
   } finally {
     select.disabled = false;
   }
