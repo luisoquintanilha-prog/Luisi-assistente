@@ -170,6 +170,18 @@
                 </div>
               </section>
               <div id="thread-messages" class="thread-messages" aria-label="Histórico de mensagens"></div>
+              <section class="quick-replies" aria-label="Respostas rápidas">
+                <label for="quick-reply-select">Respostas rápidas</label>
+                <div class="quick-replies-controls">
+                  <select id="quick-reply-select">
+                    <option value="">Escolha uma resposta rápida</option>
+                  </select>
+                  <button id="insert-quick-reply" class="secondary-button" type="button" disabled>Inserir</button>
+                  <button id="save-quick-reply" class="secondary-button" type="button">Salvar nova</button>
+                  <button id="delete-quick-reply" class="secondary-button quick-reply-delete" type="button" disabled>Excluir</button>
+                </div>
+                <p id="quick-reply-feedback" role="status" aria-live="polite">Suas mensagens frequentes aparecerão aqui.</p>
+              </section>
               <form id="reply-form" class="reply-form">
                 <label class="sr-only" for="reply-input">Escreva uma resposta</label>
                 <textarea id="reply-input" rows="2" placeholder="Escreva uma resposta de teste..." required></textarea>
