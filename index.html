@@ -184,6 +184,17 @@
       <section class="page-section" data-section="contacts" aria-labelledby="contacts-title">
         <div class="page-heading"><div><h2 id="contacts-title">Contatos</h2><p>Organize pessoas importantes e seus marcadores.</p></div></div>
         <div class="contacts-toolbar"><p>Marque contatos importantes e organize-os por categoria.</p><label class="filter-select-label"><span class="sr-only">Filtrar contatos</span><select id="contacts-filter"><option value="all">Todos os contatos</option><option value="favorite">Favoritos</option><option value="priority">Prioritários</option><option value="vip">VIP</option></select></label></div>
+        <section class="contact-create-panel" aria-labelledby="contact-create-title">
+          <div class="category-manager-heading"><div><h3 id="contact-create-title">Adicionar contato</h3><p>Cadastre alguém para organizar seus contatos, mesmo antes de iniciar uma conversa.</p></div></div>
+          <form id="contact-create-form" class="contact-create-form">
+            <label>Nome <input id="contact-create-name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Nome da pessoa" required></label>
+            <label>Telefone <input id="contact-create-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="(21) 99999-9999"></label>
+            <label>Categoria <select id="contact-create-category" name="category"><option value="">Sem categoria</option></select></label>
+            <label class="contact-create-notes">Observações <textarea id="contact-create-notes" name="notes" rows="2" maxlength="2000" placeholder="Informações úteis sobre esse contato (opcional)"></textarea></label>
+            <div class="contact-create-actions"><button class="primary-button" type="submit">Salvar contato</button></div>
+          </form>
+          <p id="contact-create-feedback" class="category-feedback" role="status" aria-live="polite">Os contatos ficam salvos somente na sua conta.</p>
+        </section>
         <section class="category-manager" aria-labelledby="category-manager-title">
           <div class="category-manager-heading"><div><h3 id="category-manager-title">Minhas categorias</h3><p>Crie e ajuste categorias para organizar seus contatos.</p></div></div>
           <form id="category-form" class="category-form">
