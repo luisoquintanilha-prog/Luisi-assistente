@@ -90,6 +90,7 @@
     try {
       const saved = await window.luisiUserSettings.save(patch);
       applySnapshot(saved);
+      window.dispatchEvent(new CustomEvent("luisi:settings-saved", { detail: saved }));
       showFeedback("Preferências salvas na sua conta.");
     } catch (error) {
       console.error("Luisi settings UI save:", error);
