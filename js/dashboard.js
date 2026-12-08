@@ -587,7 +587,7 @@ function renderContacts() {
         ${showingDeletedContacts
           ? `<button class="primary-button" type="button" data-restore-contact="${contact.id}">Restaurar contato</button>`
           : `<button class="secondary-button contact-edit-button" type="button" data-edit-contact="${contact.id}" aria-expanded="false">Editar contato</button>
-             <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
+             <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" data-start-conversation="${contact.conversation ? "" : contact.id}">${contact.conversation ? "Abrir conversa" : "Iniciar conversa"}</button>
              <button class="secondary-button contact-delete-button" type="button" data-delete-contact="${contact.id}">Excluir contato</button>`}
       </div>
       ${showingDeletedContacts ? `<p class="deleted-contact-note">Excluído em ${escapeHtml(new Date(contact.deletedAt).toLocaleDateString("pt-BR"))}. O histórico foi preservado.</p>` : ""}
@@ -734,6 +734,76 @@ function renderContacts() {
     button.addEventListener("click", () => {
       showPage("messages");
       selectConversation(button.dataset.openContact);
+    });
+  });
+  contactsGrid.querySelectorAll("[data-start-conversation]").forEach((button) => {
+    if (!button.dataset.startConversation) return;
+    button.addEventListener("click", async () => {
+      const contact = workspaceContacts.find((item) => item.id === button.dataset.startConversation);
+      if (!contact) return;
+      button.disabled = true;
+      button.textContent = "Preparando...";
+      try {
+        const user = await verifyWorkspaceSession();
+        const { data: existing, error: lookupError } = await categorySupabase
+          .from("conversations")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("contact_id", contact.id)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+
+        let conversationId = existing?.id;
+        if (!conversationId) {
+          const { data: created, error: createError } = await categorySupabase
+            .from("conversations")
+            .insert({
+              user_id: user.id,
+              contact_id: contact.id,
+              urgency: "uninformed",
+              status: "open",
+              mode: "automatic",
+              needs_reply: false,
+              unread: false
+            })
+            .select("id, contact_id, urgency, status, mode, needs_reply, unread, updated_at")
+            .single();
+          if (createError) throw createError;
+          conversationId = created.id;
+          const conversation = {
+            id: created.id,
+            contactId: contact.id,
+            name: contact.name,
+            initials: contact.initials,
+            color: contact.color,
+            urgency: created.urgency || "uninformed",
+            unread: Boolean(created.unread),
+            needsReply: Boolean(created.needs_reply),
+            favorite: contact.favorite,
+            priority: contact.priority,
+            contactDeleted: false,
+            status: created.status || "open",
+            mode: created.mode || "automatic",
+            category: contact.category,
+            messages: []
+          };
+          workspaceConversations.unshift(conversation);
+          contact.conversation = conversation;
+        } else {
+          await loadWorkspaceData(user.id);
+        }
+
+        showPage("messages");
+        await selectConversation(conversationId);
+        if (inboxFeedback) inboxFeedback.textContent = `Conversa com ${contact.name} pronta para organizar. O WhatsApp ainda não está conectado.`;
+      } catch (error) {
+        console.error("Luisi start conversation:", error);
+        if (inboxFeedback) inboxFeedback.textContent = error?.message || "Não foi possível iniciar a conversa. Tente novamente.";
+        button.disabled = false;
+        button.textContent = "Iniciar conversa";
+      }
     });
   });
 }
