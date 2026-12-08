@@ -280,3 +280,18 @@ body.dashboard-body { min-height: 100vh; background: var(--dash-bg); }
 .contact-delete-button { color: #8f2e25; }
 .deleted-contact-note { margin: .75rem 0 0; color: var(--dash-muted); font-size: .7rem; line-height: 1.5; }
 @media (max-width: 650px) { .contacts-toolbar-actions { align-items: stretch; flex-direction: column; } .contact-view-tabs button { flex: 1; } }
+
+
+/* Filtros combináveis e prioridade visual da caixa de entrada */
+.inbox-toolbar { align-items: stretch; flex-direction: column; }
+.inbox-filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.filter-chip, .filter-clear-button { padding: .55rem .75rem; color: var(--dash-muted); background: var(--dash-surface); border: 1px solid var(--dash-border); border-radius: 999px; cursor: pointer; font: inherit; font-size: .72rem; font-weight: 650; }
+.filter-chip:hover, .filter-chip[aria-pressed="true"] { color: #fffaf3; background: var(--dash-primary); border-color: var(--dash-primary); }
+.filter-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px rgb(113 72 58 / 13%); }
+.filter-clear-button { color: var(--dash-primary); background: transparent; border-style: dashed; }
+.filter-clear-button[hidden] { display: none; }
+.inbox-state { color: var(--dash-muted); font-size: .61rem; }
+.inbox-no-results { display: grid; gap: .4rem; }
+.inbox-no-results strong { color: var(--dash-text); font-size: .8rem; }
+.inbox-no-results span { line-height: 1.5; }
+@media (max-width: 650px) { .inbox-filter-group { gap: .4rem; } .filter-chip, .filter-clear-button { flex: 1 1 auto; } }
