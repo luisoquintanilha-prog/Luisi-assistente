@@ -13,6 +13,7 @@
   <script src="js/supabase.js" defer></script>
   <script src="js/user-settings.js" defer></script>
   <script src="js/settings-ui.js" defer></script>
+  <script src="js/automations-ui.js" defer></script>
   <script src="js/dashboard.js" defer></script>
   <script src="js/auth.js" defer></script>
 </head>
@@ -193,8 +194,19 @@
         <div id="contacts-grid" class="contacts-grid"></div><p class="inbox-feedback" id="contacts-feedback" role="status" aria-live="polite">As alterações feitas aqui também aparecem na conversa.</p>
       </section>
       <section class="page-section" data-section="automations" aria-labelledby="automations-title">
-        <div class="page-heading"><div><h2 id="automations-title">Automações</h2><p>Defina quando e como o assistente deve responder.</p></div></div>
-        <div class="panel"><div class="empty-state">Aqui ficarão as regras de urgência, mensagens automáticas, horários de atendimento e pausa por contato.</div></div>
+        <div class="page-heading"><div><h2 id="automations-title">Automações</h2><p>Acompanhe as regras que orientam o comportamento do Luisi.</p></div><span class="date-label">Regras da sua conta</span></div>
+        <div class="automation-intro panel">
+          <div class="automation-intro-icon" aria-hidden="true">☼</div>
+          <div><h3>Atendimento com o seu jeito</h3><p>Estas são as preferências salvas para orientar as automações. Por enquanto, elas são configurações preparatórias: o Luisi ainda não envia respostas reais pelo WhatsApp.</p></div>
+        </div>
+        <div class="automation-rules" id="automation-rules" aria-live="polite">
+          <article class="automation-rule"><span class="automation-rule-icon" aria-hidden="true">◷</span><div><h3>Fora do horário</h3><p id="automation-after-hours">Carregando preferência...</p></div></article>
+          <article class="automation-rule"><span class="automation-rule-icon" aria-hidden="true">▤</span><div><h3>Mensagens seguidas</h3><p id="automation-consecutive">Carregando preferência...</p></div></article>
+          <article class="automation-rule"><span class="automation-rule-icon" aria-hidden="true">✋</span><div><h3>Atendimento manual</h3><p id="automation-manual">Carregando preferência...</p></div></article>
+          <article class="automation-rule"><span class="automation-rule-icon" aria-hidden="true">♡</span><div><h3>Mensagem de despedida</h3><p id="automation-farewell">Carregando preferência...</p></div></article>
+        </div>
+        <div class="automation-footer panel"><div><strong>Quer alterar alguma regra?</strong><p>Suas escolhas podem ser ajustadas a qualquer momento nas configurações.</p></div><a class="primary-button automation-settings-link" href="#settings" data-page="settings">Abrir configurações</a></div>
+        <p id="automation-feedback" class="inbox-feedback" role="status" aria-live="polite">As regras são carregadas das preferências da sua conta.</p>
       </section>
       <section class="page-section" data-section="settings" aria-labelledby="settings-title">
         <div class="page-heading"><div><h2 id="settings-title">Configurações</h2><p>Deixe o Luisi com o seu jeito de se comunicar.</p></div></div>
