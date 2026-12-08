@@ -429,6 +429,7 @@ async function selectConversation(id) {
 }
 
 function renderCategoryManager() {
+  renderContactCreateCategories();
   const categorySelect = document.querySelector("#contact-category");
   if (categorySelect) {
     const selectedCategory = getConversation(activeConversationId)?.category || categorySelect.value;
@@ -544,6 +545,10 @@ function renderContacts() {
     <article class="contact-card">
       <div class="contact-card-top"><span class="contact-avatar ${contact.color}">${escapeHtml(contact.initials)}</span><span class="contact-category">${escapeHtml(contact.category)}</span></div>
       <h3>${escapeHtml(contact.name)}</h3>
+      <div class="contact-card-details">
+        ${contact.phone ? `<span>${escapeHtml(contact.phone)}</span>` : ""}
+        ${contact.notes ? `<span>${escapeHtml(contact.notes)}</span>` : ""}
+      </div>
       <div class="contact-labels">
         ${contact.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
         ${contact.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[contact.priority]}</span>` : ""}
@@ -706,6 +711,69 @@ document.querySelector("#thread-urgency")?.addEventListener("change", async (eve
     select.disabled = false;
   }
 });
+
+const contactCreateForm = document.querySelector("#contact-create-form");
+const contactCreateFeedback = document.querySelector("#contact-create-feedback");
+const contactCreateCategory = document.querySelector("#contact-create-category");
+
+function renderContactCreateCategories() {
+  if (!contactCreateCategory) return;
+  const selected = contactCreateCategory.value;
+  contactCreateCategory.innerHTML = '<option value="">Sem categoria</option>' +
+    categoryRecords.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+  if (categoryRecords.some((item) => item.id === selected)) contactCreateCategory.value = selected;
+}
+
+contactCreateForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const nameInput = document.querySelector("#contact-create-name");
+  const phoneInput = document.querySelector("#contact-create-phone");
+  const notesInput = document.querySelector("#contact-create-notes");
+  const submitButton = contactCreateForm.querySelector('button[type="submit"]');
+  const name = nameInput?.value.trim();
+  const phone = phoneInput?.value.trim() || null;
+  const notes = notesInput?.value.trim() || null;
+  const categoryId = contactCreateCategory?.value || null;
+  if (!name) {
+    if (contactCreateFeedback) contactCreateFeedback.textContent = "Informe o nome do contato.";
+    nameInput?.focus();
+    return;
+  }
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Salvando...";
+  }
+  try {
+    const user = await verifyWorkspaceSession();
+    const payload = { user_id: user.id, name, phone, notes, category_id: categoryId, favorite: false, priority: "none" };
+    const { data, error } = await categorySupabase.from("contacts")
+      .insert(payload)
+      .select("id, user_id, name, phone, notes, category_id, favorite, priority, created_at")
+      .single();
+    if (error) throw error;
+    const contact = {
+      id: data.id, name: data.name, initials: initialsForName(data.name), color: "",
+      phone: data.phone || "", notes: data.notes || "", favorite: Boolean(data.favorite),
+      priority: data.priority || "none", categoryId: data.category_id,
+      category: categoryRecords.find((item) => item.id === data.category_id)?.name || "Sem categoria",
+      conversation: null
+    };
+    workspaceContacts.push(contact);
+    workspaceContacts.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    contactCreateForm.reset();
+    renderContacts();
+    if (contactCreateFeedback) contactCreateFeedback.textContent = `Contato "${data.name}" salvo na sua conta. Nenhuma conversa foi criada.`;
+  } catch (error) {
+    console.error("Luisi contact create:", error);
+    if (contactCreateFeedback) contactCreateFeedback.textContent = error?.message || "Não foi possível salvar o contato. Tente novamente.";
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Salvar contato";
+    }
+  }
+});
+
 contactsFilter?.addEventListener("change", renderContacts);
 categoryForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
