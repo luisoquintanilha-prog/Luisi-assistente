@@ -114,13 +114,13 @@
         </div>
         <div class="inbox-toolbar">
           <label class="search-field"><span class="sr-only">Buscar contato ou mensagem</span><span aria-hidden="true">⌕</span><input id="conversation-search" type="search" placeholder="Buscar contato ou mensagem..." autocomplete="off"></label>
-          <label class="filter-select-label"><span class="sr-only">Filtrar conversas</span><select id="conversation-filter">
-            <option value="all">Todas as conversas</option>
-            <option value="urgent">Urgentes</option>
-            <option value="unread">Não lidas</option>
-            <option value="waiting">Aguardando retorno</option>
-            <option value="resolved">Resolvidas</option>
-          </select></label>
+          <div class="inbox-filter-group" role="group" aria-label="Filtrar conversas">
+            <button class="filter-chip" type="button" data-inbox-filter="urgent" aria-pressed="false">Urgentes</button>
+            <button class="filter-chip" type="button" data-inbox-filter="unread" aria-pressed="false">Não lidas</button>
+            <button class="filter-chip" type="button" data-inbox-filter="waiting" aria-pressed="false">Aguardando retorno</button>
+            <button class="filter-chip" type="button" data-inbox-filter="resolved" aria-pressed="false">Resolvidas</button>
+            <button id="clear-message-filter" class="filter-clear-button" type="button" hidden>Limpar filtros</button>
+          </div>
         </div>
         <div class="inbox-layout">
           <section class="inbox-list-panel" aria-label="Lista de conversas">
