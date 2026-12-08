@@ -272,3 +272,11 @@ body.dashboard-body { min-height: 100vh; background: var(--dash-bg); }
 .contact-edit-form textarea { resize: vertical; }
 .contact-edit-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .contact-edit-feedback { min-height: 1rem; margin: 0; color: var(--dash-muted); font-size: .7rem; }
+
+
+.contacts-toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.contact-view-tabs { display: flex; gap: .35rem; }
+.contact-view-tabs button[aria-pressed="true"] { color: #fffaf3; background: var(--dash-primary); border-color: var(--dash-primary); }
+.contact-delete-button { color: #8f2e25; }
+.deleted-contact-note { margin: .75rem 0 0; color: var(--dash-muted); font-size: .7rem; line-height: 1.5; }
+@media (max-width: 650px) { .contacts-toolbar-actions { align-items: stretch; flex-direction: column; } .contact-view-tabs button { flex: 1; } }
