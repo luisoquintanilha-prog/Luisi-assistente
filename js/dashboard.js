@@ -441,7 +441,7 @@ function renderInbox() {
     const unread = conversation.unread ? '<span class="unread-dot" aria-label="Não lida"></span>' : "";
     const urgency = `<span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>`;
     const state = conversation.status === "resolved" ? '<span class="inbox-state">Resolvida</span>' : conversation.needsReply ? '<span class="inbox-state">Aguardando resposta</span>' : "";
-    return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}">
+    return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""} ${conversation.urgency === "urgent" && conversation.status !== "resolved" ? "urgent" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}" aria-label="${escapeHtml(conversation.name)}${conversation.unread ? ", mensagem não lida" : ""}${conversation.urgency === "urgent" && conversation.status !== "resolved" ? ", urgente" : ""}">
       <span class="contact-avatar ${conversation.color}">${escapeHtml(conversation.initials)}</span>
       <span class="inbox-preview"><strong>${escapeHtml(conversation.name)}</strong><span>${escapeHtml(lastMessage?.text || "Sem mensagens")}</span></span>
       <span class="inbox-item-meta"><time>${time}</time>${urgency}${state}${unread}</span>
@@ -916,6 +916,29 @@ function updateDashboardCounts() {
     const card = document.querySelector(`[data-filter="${key}"]`);
     if (card) card.setAttribute("aria-label", `Abrir mensagens: ${card.querySelector(".stat-top span").textContent}, ${count} conversas`);
   });
+
+  const attentionBanner = document.querySelector("#attention-banner");
+  const attentionMessage = document.querySelector("#attention-message");
+  const attentionUrgentCount = document.querySelector("#attention-urgent-count");
+  const attentionUnreadCount = document.querySelector("#attention-unread-count");
+  if (attentionUrgentCount) attentionUrgentCount.textContent = String(counts.urgent);
+  if (attentionUnreadCount) attentionUnreadCount.textContent = String(counts.unread);
+  if (attentionBanner) {
+    const hasAttention = counts.urgent > 0 || counts.unread > 0 || counts.waiting > 0;
+    attentionBanner.classList.toggle("has-attention", hasAttention);
+    attentionBanner.classList.toggle("all-clear", !hasAttention);
+  }
+  if (attentionMessage) {
+    if (counts.urgent || counts.unread || counts.waiting) {
+      const parts = [];
+      if (counts.urgent) parts.push(`${counts.urgent} conversa${counts.urgent === 1 ? "" : "s"} urgente${counts.urgent === 1 ? "" : "s"}`);
+      if (counts.unread) parts.push(`${counts.unread} não lida${counts.unread === 1 ? "" : "s"}`);
+      if (counts.waiting) parts.push(`${counts.waiting} aguardando retorno`);
+      attentionMessage.textContent = parts.join(" · ") + ". Vale dar uma olhada.";
+    } else {
+      attentionMessage.textContent = "Tudo em dia por enquanto. O painel avisará visualmente quando houver algo que precise de atenção.";
+    }
+  }
 }
 
 function setMessageFilter(filter) {
@@ -948,6 +971,9 @@ navLinks.forEach((link) => link.addEventListener("click", (event) => {
   event.preventDefault();
   showPage(link.dataset.page, link.dataset.filter || null);
 }));
+document.querySelectorAll("[data-attention-filter]").forEach((button) => {
+  button.addEventListener("click", () => showPage("messages", button.dataset.attentionFilter));
+});
 clearFilterButton?.addEventListener("click", () => setMessageFilter("all"));
 inboxFilterButtons.forEach((button) => button.addEventListener("click", () => {
   const filter = button.dataset.inboxFilter;
