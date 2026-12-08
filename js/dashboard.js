@@ -554,9 +554,101 @@ function renderContacts() {
         ${contact.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[contact.priority]}</span>` : ""}
         ${contact.conversation ? `<span class="pill ${urgencyClasses[contact.conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[contact.conversation.urgency] || "Não classificada"}</span>` : '<span class="pill pill-calm">Sem conversa</span>'}
       </div>
-      <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
+      <div class="contact-card-actions">
+        <button class="secondary-button contact-edit-button" type="button" data-edit-contact="${contact.id}" aria-expanded="false">Editar contato</button>
+        <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
+      </div>
+      <form class="contact-edit-form" data-contact-edit-form="${contact.id}" hidden>
+        <label>Nome <input name="name" type="text" maxlength="100" value="${escapeHtml(contact.name)}" required></label>
+        <label>Telefone <input name="phone" type="tel" maxlength="30" value="${escapeHtml(contact.phone || "")}"></label>
+        <label>Categoria <select name="category_id">
+          <option value="">Sem categoria</option>
+          ${categoryRecords.map((category) => `<option value="${escapeHtml(category.id)}" ${contact.categoryId === category.id ? "selected" : ""}>${escapeHtml(category.name)}</option>`).join("")}
+        </select></label>
+        <label>Observações <textarea name="notes" rows="2" maxlength="2000">${escapeHtml(contact.notes || "")}</textarea></label>
+        <div class="contact-edit-actions">
+          <button class="primary-button" type="submit">Salvar alterações</button>
+          <button class="secondary-button" type="button" data-cancel-contact-edit>Cancelar</button>
+        </div>
+        <p class="contact-edit-feedback" role="status" aria-live="polite"></p>
+      </form>
     </article>
   `).join("") || '<p class="inbox-no-results">Nenhum contato corresponde a esse filtro.</p>';
+  contactsGrid.querySelectorAll("[data-edit-contact]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const form = contactsGrid.querySelector(`[data-contact-edit-form="${button.dataset.editContact}"]`);
+      if (!form) return;
+      const willOpen = form.hidden;
+      contactsGrid.querySelectorAll("[data-contact-edit-form]").forEach((item) => { item.hidden = true; });
+      contactsGrid.querySelectorAll("[data-edit-contact]").forEach((item) => item.setAttribute("aria-expanded", "false"));
+      form.hidden = !willOpen;
+      button.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) form.querySelector('input[name="name"]')?.focus();
+    });
+  });
+  contactsGrid.querySelectorAll("[data-cancel-contact-edit]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const form = button.closest("[data-contact-edit-form]");
+      if (form) form.hidden = true;
+      const toggle = contactsGrid.querySelector(`[data-edit-contact="${form?.dataset.contactEditForm}"]`);
+      toggle?.setAttribute("aria-expanded", "false");
+    });
+  });
+  contactsGrid.querySelectorAll("[data-contact-edit-form]").forEach((form) => {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const contact = workspaceContacts.find((item) => item.id === form.dataset.contactEditForm);
+      const feedback = form.querySelector(".contact-edit-feedback");
+      const submit = form.querySelector('button[type="submit"]');
+      if (!contact) {
+        if (feedback) feedback.textContent = "Este contato não está mais disponível.";
+        return;
+      }
+      const formData = new FormData(form);
+      const name = String(formData.get("name") || "").trim();
+      const phone = String(formData.get("phone") || "").trim() || null;
+      const notes = String(formData.get("notes") || "").trim() || null;
+      const categoryId = String(formData.get("category_id") || "") || null;
+      if (!name) {
+        if (feedback) feedback.textContent = "Informe o nome do contato.";
+        form.querySelector('input[name="name"]')?.focus();
+        return;
+      }
+      if (submit) { submit.disabled = true; submit.textContent = "Salvando..."; }
+      try {
+        await updateOwnedRecord("contacts", contact.id, {
+          name, phone, notes, category_id: categoryId
+        });
+        contact.name = name;
+        contact.initials = initialsForName(name);
+        contact.phone = phone || "";
+        contact.notes = notes || "";
+        contact.categoryId = categoryId;
+        contact.category = categoryRecords.find((item) => item.id === categoryId)?.name || "Sem categoria";
+        if (contact.conversation) {
+          contact.conversation.name = contact.name;
+          contact.conversation.initials = contact.initials;
+          contact.conversation.category = contact.category;
+        }
+        workspaceConversations.filter((item) => item.contactId === contact.id).forEach((item) => {
+          item.name = contact.name;
+          item.initials = contact.initials;
+          item.category = contact.category;
+        });
+        workspaceContacts.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+        renderContacts();
+        renderInbox();
+        renderThread();
+        const notice = document.querySelector("#contacts-feedback");
+        if (notice) notice.textContent = `Contato "${name}" atualizado com sucesso.`;
+      } catch (error) {
+        console.error("Luisi contact update:", error);
+        if (feedback) feedback.textContent = error?.message || "Não foi possível atualizar o contato.";
+      } finally {
+        if (submit) { submit.disabled = false; submit.textContent = "Salvar alterações"; }
+      }
+    });
+  });
   contactsGrid.querySelectorAll("[data-open-contact]").forEach((button) => {
     if (!button.dataset.openContact) return;
     button.addEventListener("click", () => {
