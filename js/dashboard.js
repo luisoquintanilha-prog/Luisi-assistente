@@ -126,7 +126,7 @@ const categoryInput = document.querySelector("#new-category-name");
 const categoryFeedback = document.querySelector("#category-feedback");
 
 function initialsForName(name) {
-  return String(name || "?").trim().split(/\\s+/).slice(0, 2).map((part) => part[0] || "").join("").toLocaleUpperCase("pt-BR");
+  return String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toLocaleUpperCase("pt-BR");
 }
 
 function formatMessageTime(value) {
@@ -560,6 +560,8 @@ document.querySelector("#contact-favorite")?.addEventListener("click", () => {
   const contact = getConversation(activeConversationId);
   if (!contact) return;
   contact.favorite = !contact.favorite;
+  const linkedContact = workspaceContacts.find((item) => item.id === contact.contactId);
+  if (linkedContact) linkedContact.favorite = contact.favorite;
   renderThread(); renderInbox(); renderContacts();
   if (inboxFeedback) inboxFeedback.textContent = contact.favorite
     ? `${contact.name} foi adicionado aos favoritos.`
@@ -569,6 +571,8 @@ document.querySelector("#contact-priority")?.addEventListener("change", (event) 
   const contact = getConversation(activeConversationId);
   if (!contact) return;
   contact.priority = event.target.value;
+  const linkedContact = workspaceContacts.find((item) => item.id === contact.contactId);
+  if (linkedContact) linkedContact.priority = contact.priority;
   renderThread(); renderInbox(); renderContacts();
   if (inboxFeedback) inboxFeedback.textContent = `Classificação de ${contact.name}: ${contactPriorityLabels[contact.priority]}.`;
 });
@@ -576,6 +580,8 @@ document.querySelector("#contact-category")?.addEventListener("change", (event) 
   const contact = getConversation(activeConversationId);
   if (!contact) return;
   contact.category = event.target.value;
+  const linkedContact = workspaceContacts.find((item) => item.id === contact.contactId);
+  if (linkedContact) linkedContact.category = contact.category;
   renderCategoryManager();
   renderThread(); renderInbox(); renderContacts();
   if (inboxFeedback) inboxFeedback.textContent = `Categoria de ${contact.name} alterada para ${contact.category}.`;
