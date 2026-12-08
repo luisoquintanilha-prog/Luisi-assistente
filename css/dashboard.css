@@ -295,3 +295,7 @@ body.dashboard-body { min-height: 100vh; background: var(--dash-bg); }
 .inbox-no-results strong { color: var(--dash-text); font-size: .8rem; }
 .inbox-no-results span { line-height: 1.5; }
 @media (max-width: 650px) { .inbox-filter-group { gap: .4rem; } .filter-chip, .filter-clear-button { flex: 1 1 auto; } }
+
+
+/* Rascunhos locais da resposta */
+.reply-draft-status { min-height: 1rem; margin: 0; padding: 0 1rem .35rem; color: var(--dash-muted); font-size: .66rem; }
