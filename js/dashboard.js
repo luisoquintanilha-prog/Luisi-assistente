@@ -16,6 +16,8 @@ const pageNames = {
 };
 
 let workspaceContacts = [];
+let deletedContacts = [];
+let showingDeletedContacts = false;
 let workspaceConversations = [];
 let workspaceUserId = null;
 let workspaceLoadInProgress = false;
@@ -108,6 +110,8 @@ categorySupabase?.auth.onAuthStateChange((event, session) => {
     contactCategories = [...defaultContactCategories];
     workspaceUserId = null;
     workspaceContacts = [];
+    deletedContacts = [];
+    showingDeletedContacts = false;
     workspaceConversations = [];
     activeConversationId = null;
     renderCategoryManager();
@@ -156,7 +160,7 @@ async function loadWorkspaceData(expectedUserId) {
     if (!user || user.id !== expectedUserId) return;
 
     const [contactsResult, conversationsResult, messagesResult] = await Promise.all([
-      categorySupabase.from("contacts").select("id, user_id, name, phone, category_id, favorite, priority, notes, created_at").eq("user_id", user.id).order("name", { ascending: true }),
+      categorySupabase.from("contacts").select("id, user_id, name, phone, category_id, favorite, priority, notes, created_at, deleted_at").eq("user_id", user.id).order("name", { ascending: true }),
       categorySupabase.from("conversations").select("id, user_id, contact_id, urgency, status, mode, needs_reply, unread, created_at, updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }),
       categorySupabase.from("messages").select("id, user_id, conversation_id, sender, content, created_at").eq("user_id", user.id).order("created_at", { ascending: true })
     ]);
@@ -180,6 +184,7 @@ async function loadWorkspaceData(expectedUserId) {
       priority: contact.priority || "none",
       categoryId: contact.category_id,
       category: categoryNames.get(contact.category_id) || "Sem categoria",
+      deletedAt: contact.deleted_at || null,
       conversation: null
     }]));
     const messagesByConversation = new Map();
@@ -209,6 +214,7 @@ async function loadWorkspaceData(expectedUserId) {
         needsReply: Boolean(row.needs_reply),
         favorite: contact.favorite,
         priority: contact.priority,
+        contactDeleted: Boolean(contact.deletedAt),
         status: row.status || "open",
         mode: row.mode || "automatic",
         category: contact.category,
@@ -217,7 +223,9 @@ async function loadWorkspaceData(expectedUserId) {
       if (!contact.conversation) contact.conversation = conversation;
       return conversation;
     }).filter(Boolean);
-    workspaceContacts = [...contactsById.values()];
+    const allContacts = [...contactsById.values()];
+    workspaceContacts = allContacts.filter((contact) => !contact.deletedAt);
+    deletedContacts = allContacts.filter((contact) => Boolean(contact.deletedAt));
     workspaceUserId = user.id;
 
     if (activeConversationId && !workspaceConversations.some((item) => item.id === activeConversationId)) activeConversationId = null;
@@ -535,7 +543,17 @@ function renderCategoryManager() {
 function renderContacts() {
   if (!contactsGrid) return;
   const filter = contactsFilter?.value || "all";
-  const list = workspaceContacts.filter((contact) => {
+  const createPanel = document.querySelector("#contact-create-panel");
+  const categoryPanel = document.querySelector("#category-manager-panel");
+  if (createPanel) createPanel.hidden = showingDeletedContacts;
+  if (categoryPanel) categoryPanel.hidden = showingDeletedContacts;
+  const activeTab = document.querySelector("#show-active-contacts");
+  const deletedTab = document.querySelector("#show-deleted-contacts");
+  activeTab?.setAttribute("aria-pressed", String(!showingDeletedContacts));
+  deletedTab?.setAttribute("aria-pressed", String(showingDeletedContacts));
+  const source = showingDeletedContacts ? deletedContacts : workspaceContacts;
+  const list = source.filter((contact) => {
+    if (showingDeletedContacts) return true;
     if (filter === "favorite") return contact.favorite;
     if (filter === "priority") return contact.priority === "priority";
     if (filter === "vip") return contact.priority === "vip";
@@ -555,10 +573,14 @@ function renderContacts() {
         ${contact.conversation ? `<span class="pill ${urgencyClasses[contact.conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[contact.conversation.urgency] || "Não classificada"}</span>` : '<span class="pill pill-calm">Sem conversa</span>'}
       </div>
       <div class="contact-card-actions">
-        <button class="secondary-button contact-edit-button" type="button" data-edit-contact="${contact.id}" aria-expanded="false">Editar contato</button>
-        <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
+        ${showingDeletedContacts
+          ? `<button class="primary-button" type="button" data-restore-contact="${contact.id}">Restaurar contato</button>`
+          : `<button class="secondary-button contact-edit-button" type="button" data-edit-contact="${contact.id}" aria-expanded="false">Editar contato</button>
+             <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
+             <button class="secondary-button contact-delete-button" type="button" data-delete-contact="${contact.id}">Excluir contato</button>`}
       </div>
-      <form class="contact-edit-form" data-contact-edit-form="${contact.id}" hidden>
+      ${showingDeletedContacts ? `<p class="deleted-contact-note">Excluído em ${escapeHtml(new Date(contact.deletedAt).toLocaleDateString("pt-BR"))}. O histórico foi preservado.</p>` : ""}
+      ${showingDeletedContacts ? "" : `<form class="contact-edit-form" data-contact-edit-form="${contact.id}" hidden>
         <label>Nome <input name="name" type="text" maxlength="100" value="${escapeHtml(contact.name)}" required></label>
         <label>Telefone <input name="phone" type="tel" maxlength="30" value="${escapeHtml(contact.phone || "")}"></label>
         <label>Categoria <select name="category_id">
@@ -571,9 +593,56 @@ function renderContacts() {
           <button class="secondary-button" type="button" data-cancel-contact-edit>Cancelar</button>
         </div>
         <p class="contact-edit-feedback" role="status" aria-live="polite"></p>
-      </form>
+      </form>`}
     </article>
-  `).join("") || '<p class="inbox-no-results">Nenhum contato corresponde a esse filtro.</p>';
+  `).join("") || `<p class="inbox-no-results">${showingDeletedContacts ? "Você não tem contatos excluídos." : "Nenhum contato corresponde a esse filtro."}</p>`;
+  contactsGrid.querySelectorAll("[data-delete-contact]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const contact = workspaceContacts.find((item) => item.id === button.dataset.deleteContact);
+      if (!contact) return;
+      if (!window.confirm(`Excluir ${contact.name}? O contato sairá da lista, mas as conversas e mensagens serão preservadas. Você poderá restaurá-lo depois.`)) return;
+      button.disabled = true;
+      try {
+        const deletedAt = new Date().toISOString();
+        await updateOwnedRecord("contacts", contact.id, { deleted_at: deletedAt });
+        contact.deletedAt = deletedAt;
+        deletedContacts.push(contact);
+        workspaceContacts = workspaceContacts.filter((item) => item.id !== contact.id);
+        workspaceConversations.filter((item) => item.contactId === contact.id).forEach((item) => { item.contactDeleted = true; });
+        renderContacts(); renderInbox(); renderThread(); updateDashboardCounts();
+        const notice = document.querySelector("#contacts-feedback");
+        if (notice) notice.textContent = `${contact.name} foi movido para contatos excluídos. O histórico foi preservado.`;
+      } catch (error) {
+        console.error("Luisi contact soft delete:", error);
+        const notice = document.querySelector("#contacts-feedback");
+        if (notice) notice.textContent = error?.message || "Não foi possível excluir o contato.";
+        button.disabled = false;
+      }
+    });
+  });
+  contactsGrid.querySelectorAll("[data-restore-contact]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const contact = deletedContacts.find((item) => item.id === button.dataset.restoreContact);
+      if (!contact) return;
+      button.disabled = true;
+      try {
+        await updateOwnedRecord("contacts", contact.id, { deleted_at: null });
+        contact.deletedAt = null;
+        deletedContacts = deletedContacts.filter((item) => item.id !== contact.id);
+        workspaceContacts.push(contact);
+        workspaceContacts.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+        workspaceConversations.filter((item) => item.contactId === contact.id).forEach((item) => { item.contactDeleted = false; });
+        renderContacts(); renderInbox(); renderThread(); updateDashboardCounts();
+        const notice = document.querySelector("#contacts-feedback");
+        if (notice) notice.textContent = `${contact.name} foi restaurado e voltou para seus contatos.`;
+      } catch (error) {
+        console.error("Luisi contact restore:", error);
+        const notice = document.querySelector("#contacts-feedback");
+        if (notice) notice.textContent = error?.message || "Não foi possível restaurar o contato.";
+        button.disabled = false;
+      }
+    });
+  });
   contactsGrid.querySelectorAll("[data-edit-contact]").forEach((button) => {
     button.addEventListener("click", () => {
       const form = contactsGrid.querySelector(`[data-contact-edit-form="${button.dataset.editContact}"]`);
@@ -840,7 +909,7 @@ contactCreateForm?.addEventListener("submit", async (event) => {
     const payload = { user_id: user.id, name, phone, notes, category_id: categoryId, favorite: false, priority: "none" };
     const { data, error } = await categorySupabase.from("contacts")
       .insert(payload)
-      .select("id, user_id, name, phone, notes, category_id, favorite, priority, created_at")
+.select("id, user_id, name, phone, notes, category_id, favorite, priority, created_at, deleted_at")
       .single();
     if (error) throw error;
     const contact = {
@@ -848,6 +917,7 @@ contactCreateForm?.addEventListener("submit", async (event) => {
       phone: data.phone || "", notes: data.notes || "", favorite: Boolean(data.favorite),
       priority: data.priority || "none", categoryId: data.category_id,
       category: categoryRecords.find((item) => item.id === data.category_id)?.name || "Sem categoria",
+      deletedAt: null,
       conversation: null
     };
     workspaceContacts.push(contact);
@@ -867,6 +937,8 @@ contactCreateForm?.addEventListener("submit", async (event) => {
 });
 
 contactsFilter?.addEventListener("change", renderContacts);
+document.querySelector("#show-active-contacts")?.addEventListener("click", () => { showingDeletedContacts = false; renderContacts(); });
+document.querySelector("#show-deleted-contacts")?.addEventListener("click", () => { showingDeletedContacts = true; renderContacts(); });
 categoryForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = categoryInput?.value.trim();
