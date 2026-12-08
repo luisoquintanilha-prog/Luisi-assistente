@@ -146,9 +146,17 @@
               </header>
               <div id="thread-tags" class="thread-tags"></div>
               <section class="contact-preferences" aria-label="Organização do contato">
-                <div class="contact-preferences-heading"><strong>Organizar contato</strong><span>Estas marcações não alteram a urgência das mensagens.</span></div>
+                <div class="contact-preferences-heading"><strong>Organizar contato</strong><span>Importância e categoria são dados do contato; urgência pertence à conversa.</span></div>
                 <div class="contact-preferences-controls">
                   <button id="contact-favorite" class="secondary-button" type="button" aria-pressed="false">☆ Favoritar</button>
+                  <label>Urgência da conversa
+                    <select id="thread-urgency">
+                      <option value="uninformed">Não classificada</option>
+                      <option value="urgent">Urgente</option>
+                      <option value="normal">Normal</option>
+                      <option value="calm">Sem pressa</option>
+                    </select>
+                  </label>
                   <label>Importância
                     <select id="contact-priority">
                       <option value="none">Sem classificação</option>
@@ -163,15 +171,15 @@
               </section>
               <div id="thread-messages" class="thread-messages" aria-label="Histórico de mensagens"></div>
               <form id="reply-form" class="reply-form">
-                <label class="sr-only" for="reply-input">Escreva uma resposta de demonstração</label>
+                <label class="sr-only" for="reply-input">Escreva uma resposta</label>
                 <textarea id="reply-input" rows="2" placeholder="Escreva uma resposta de teste..." required></textarea>
                 <button class="primary-button" type="submit">Adicionar resposta</button>
               </form>
-              <p class="thread-demo-note">Nesta etapa, respostas digitadas ficam apenas nesta sessão. Nenhuma mensagem é enviada pelo WhatsApp.</p>
+              <p class="thread-demo-note">As respostas são salvas no histórico do Luisi, mas ainda não são enviadas pelo WhatsApp.</p>
             </div>
           </section>
         </div>
-        <p id="inbox-feedback" class="inbox-feedback" role="status" aria-live="polite">Selecione uma conversa para começar. Tudo aqui é demonstrativo.</p>
+        <p id="inbox-feedback" class="inbox-feedback" role="status" aria-live="polite">Selecione uma conversa para começar.</p>
       </section>
       <section class="page-section" data-section="contacts" aria-labelledby="contacts-title">
         <div class="page-heading"><div><h2 id="contacts-title">Contatos</h2><p>Organize pessoas importantes e seus marcadores.</p></div></div>
