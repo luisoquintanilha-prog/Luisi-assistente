@@ -114,6 +114,10 @@ categorySupabase?.auth.onAuthStateChange((event, session) => {
     showingDeletedContacts = false;
     workspaceConversations = [];
     activeConversationId = null;
+    const replyInput = document.querySelector("#reply-input");
+    if (replyInput) replyInput.value = "";
+    const draftStatus = document.querySelector("#reply-draft-status");
+    if (draftStatus) draftStatus.textContent = "Rascunho salvo automaticamente neste dispositivo.";
     renderCategoryManager();
     renderInbox();
     renderThread();
@@ -310,6 +314,35 @@ function showSaveError(error, fallback) {
   if (inboxFeedback) inboxFeedback.textContent = error?.message || fallback;
 }
 
+function draftStorageKey(conversationId) {
+  if (!workspaceUserId || !conversationId) return null;
+  return `luisi:draft:${workspaceUserId}:${conversationId}`;
+}
+
+function loadReplyDraft(conversationId) {
+  const key = draftStorageKey(conversationId);
+  if (!key) return "";
+  try {
+    return localStorage.getItem(key) || "";
+  } catch (error) {
+    console.warn("Luisi draft read:", error);
+    return "";
+  }
+}
+
+function saveReplyDraft(conversationId, value) {
+  const key = draftStorageKey(conversationId);
+  if (!key) return false;
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+    return true;
+  } catch (error) {
+    console.warn("Luisi draft save:", error);
+    return false;
+  }
+}
+
 function getConversation(id) {
   return workspaceConversations.find((conversation) => conversation.id === id);
 }
@@ -429,6 +462,10 @@ function escapeHtml(value) {
 
 async function selectConversation(id) {
   activeConversationId = id;
+  const replyInput = document.querySelector("#reply-input");
+  if (replyInput) replyInput.value = loadReplyDraft(id);
+  const draftStatus = document.querySelector("#reply-draft-status");
+  if (draftStatus) draftStatus.textContent = replyInput?.value ? "Rascunho recuperado neste dispositivo." : "Rascunho salvo automaticamente neste dispositivo.";
   const conversation = getConversation(id);
   if (conversation?.unread) {
     try {
@@ -1122,6 +1159,16 @@ document.querySelector("#thread-resolve")?.addEventListener("click", async (even
   }
 });
 
+document.querySelector("#reply-input")?.addEventListener("input", (event) => {
+  const conversation = getConversation(activeConversationId);
+  if (!conversation) return;
+  const saved = saveReplyDraft(conversation.id, event.target.value);
+  const draftStatus = document.querySelector("#reply-draft-status");
+  if (draftStatus) draftStatus.textContent = saved
+    ? (event.target.value ? "Rascunho salvo neste dispositivo." : "Campo limpo.")
+    : "Não foi possível salvar o rascunho neste navegador.";
+});
+
 document.querySelector("#reply-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const conversation = getConversation(activeConversationId);
@@ -1167,6 +1214,9 @@ document.querySelector("#reply-form")?.addEventListener("submit", async (event) 
     conversation.status = "open";
     conversation.mode = nextMode;
     input.value = "";
+    saveReplyDraft(conversation.id, "");
+    const draftStatus = document.querySelector("#reply-draft-status");
+    if (draftStatus) draftStatus.textContent = "Resposta adicionada ao histórico.";
     renderThread();
     renderInbox();
     updateDashboardCounts();
