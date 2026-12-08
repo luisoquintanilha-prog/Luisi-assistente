@@ -394,6 +394,7 @@ function renderThread() {
   document.querySelector("#thread-tags").innerHTML = `
     <span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>
     <span class="pill pill-calm">${escapeHtml(conversation.category)}</span>
+    ${conversation.contactDeleted ? '<span class="pill pill-contact-priority">Contato excluído · histórico preservado</span>' : ""}
     ${conversation.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
     ${conversation.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[conversation.priority]}</span>` : ""}
     <span class="pill ${conversation.mode === "manual" ? "pill-manual" : "pill-normal"}">${conversation.mode === "manual" ? "Atendimento manual" : "Automático"}</span>
