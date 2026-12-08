@@ -231,7 +231,7 @@ async function loadWorkspaceData(expectedUserId) {
       recentList.innerHTML = recent.length ? recent.map((item) => {
         const last = item.messages[item.messages.length - 1];
         return `<button class="conversation" type="button" data-recent-conversation="${item.id}">
-          <span class="contact-avatar ${item.color}">${item.initials}</span>
+          <span class="contact-avatar ${item.color}">${escapeHtml(item.initials)}</span>
           <span class="conversation-info"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(last?.text || "Conversa sem mensagens")}</span></span>
           <span class="conversation-meta"><span>${formatMessageTime(last?.createdAt || "")}</span><span class="pill ${urgencyClasses[item.urgency]}">${urgencyLabels[item.urgency]}</span></span>
         </button>`;
@@ -290,8 +290,8 @@ function renderInbox() {
     const unread = conversation.unread ? '<span class="unread-dot" aria-label="Não lida"></span>' : "";
     const urgency = `<span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>`;
     return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}">
-      <span class="contact-avatar ${conversation.color}">${conversation.initials}</span>
-      <span class="inbox-preview"><strong>${conversation.name}</strong><span>${lastMessage?.text || "Sem mensagens"}</span></span>
+      <span class="contact-avatar ${conversation.color}">${escapeHtml(conversation.initials)}</span>
+      <span class="inbox-preview"><strong>${escapeHtml(conversation.name)}</strong><span>${lastMessage?.text || "Sem mensagens"}</span></span>
       <span class="inbox-item-meta"><time>${time}</time>${urgency}${unread}</span>
     </button>`;
   }).join("");
@@ -345,7 +345,7 @@ function renderThread() {
   messages.innerHTML = conversation.messages.map((message) => `
     <div class="message-bubble ${message.from === "owner" ? "outgoing" : ""}">
       ${escapeHtml(message.text)}
-      <time>${message.from === "owner" ? "Você" : conversation.name} · ${message.time}</time>
+      <time>${message.from === "owner" ? "Você" : escapeHtml(conversation.name)} · ${escapeHtml(message.time)}</time>
     </div>
   `).join("");
   messages.scrollTop = messages.scrollHeight;
@@ -482,12 +482,12 @@ function renderContacts() {
   });
   contactsGrid.innerHTML = list.map((contact) => `
     <article class="contact-card">
-      <div class="contact-card-top"><span class="contact-avatar ${contact.color}">${contact.initials}</span><span class="contact-category">${escapeHtml(contact.category)}</span></div>
+      <div class="contact-card-top"><span class="contact-avatar ${contact.color}">${escapeHtml(contact.initials)}</span><span class="contact-category">${escapeHtml(contact.category)}</span></div>
       <h3>${escapeHtml(contact.name)}</h3>
       <div class="contact-labels">
         ${contact.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
         ${contact.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[contact.priority]}</span>` : ""}
-        ${contact.conversation ? `<span class="pill ${urgencyClasses[contact.conversation.urgency]}">${urgencyLabels[contact.conversation.urgency]}</span>` : '<span class="pill pill-calm">Sem conversa</span>'}
+        ${contact.conversation ? `<span class="pill ${urgencyClasses[contact.conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[contact.conversation.urgency] || "Não classificada"}</span>` : '<span class="pill pill-calm">Sem conversa</span>'}
       </div>
       <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
     </article>
