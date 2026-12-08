@@ -233,6 +233,7 @@ async function loadWorkspaceData(expectedUserId) {
     workspaceContacts = allContacts.filter((contact) => !contact.deletedAt);
     deletedContacts = allContacts.filter((contact) => Boolean(contact.deletedAt));
     workspaceUserId = user.id;
+    renderQuickReplies();
 
     if (activeConversationId && !workspaceConversations.some((item) => item.id === activeConversationId)) activeConversationId = null;
     renderInbox();
