@@ -22,13 +22,13 @@ let workspaceConversations = [];
 let workspaceUserId = null;
 let workspaceLoadInProgress = false;
 let activeConversationId = null;
-let activeFilter = "all";
+const activeFilters = new Set();
 const urgencyLabels = { urgent: "Urgente", normal: "Normal", calm: "Sem pressa", uninformed: "Não classificada" };
 const urgencyClasses = { urgent: "pill-urgent", normal: "pill-normal", calm: "pill-calm", uninformed: "pill-calm" };
 
 const inboxList = document.querySelector("#conversation-items");
 const inboxSearch = document.querySelector("#conversation-search");
-const inboxFilter = document.querySelector("#conversation-filter");
+const inboxFilterButtons = document.querySelectorAll("[data-inbox-filter]");
 const inboxCount = document.querySelector("#conversation-count");
 const inboxCountDetail = document.querySelector("#conversation-count-detail");
 const inboxFeedback = document.querySelector("#inbox-feedback");
@@ -314,11 +314,11 @@ function getConversation(id) {
   return workspaceConversations.find((conversation) => conversation.id === id);
 }
 
-function matchesFilter(conversation, filter) {
-  if (filter === "urgent") return conversation.urgency === "urgent" && conversation.status !== "resolved";
-  if (filter === "unread") return conversation.unread;
-  if (filter === "waiting") return conversation.needsReply && conversation.status !== "resolved";
-  if (filter === "resolved") return conversation.status === "resolved";
+function matchesFilters(conversation) {
+  if (activeFilters.has("urgent") && (conversation.urgency !== "urgent" || conversation.status === "resolved")) return false;
+  if (activeFilters.has("unread") && !conversation.unread) return false;
+  if (activeFilters.has("waiting") && (!conversation.needsReply || conversation.status === "resolved")) return false;
+  if (activeFilters.has("resolved") && conversation.status !== "resolved") return false;
   return true;
 }
 
@@ -328,16 +328,25 @@ function renderInbox() {
   const filtered = workspaceConversations.filter((conversation) => {
     const text = conversation.messages.map((message) => message.text).join(" ").toLocaleLowerCase("pt-BR");
     const matchesSearch = !query || conversation.name.toLocaleLowerCase("pt-BR").includes(query) || text.includes(query);
-    return matchesSearch && matchesFilter(conversation, activeFilter);
+    return matchesSearch && matchesFilters(conversation);
+  }).sort((a, b) => {
+    const lastA = a.messages[a.messages.length - 1]?.createdAt || "";
+    const lastB = b.messages[b.messages.length - 1]?.createdAt || "";
+    const score = (item) => (item.status === "resolved" ? 0 : 8) +
+      (item.urgency === "urgent" ? 4 : 0) + (item.needsReply ? 2 : 0) + (item.unread ? 1 : 0);
+    return score(b) - score(a) || new Date(lastB).getTime() - new Date(lastA).getTime();
   });
 
-  if (inboxCount) inboxCount.textContent = activeFilter === "all" ? "Conversas" : ({
-    urgent: "Urgentes", unread: "Não lidas", waiting: "Aguardando retorno", resolved: "Resolvidas"
-  }[activeFilter] || "Conversas");
+  const filterNames = { urgent: "Urgentes", unread: "Não lidas", waiting: "Aguardando retorno", resolved: "Resolvidas" };
+  const activeNames = [...activeFilters].map((key) => filterNames[key]);
+  if (inboxCount) inboxCount.textContent = activeNames.length ? activeNames.join(" + ") : "Conversas";
   if (inboxCountDetail) inboxCountDetail.textContent = `${filtered.length} de ${workspaceConversations.length}`;
 
   if (!filtered.length) {
-    inboxList.innerHTML = '<p class="inbox-no-results">Nenhuma conversa encontrada. Quando houver mensagens na sua conta, elas aparecerão aqui.</p>';
+    const hasCriteria = query || activeFilters.size;
+    inboxList.innerHTML = hasCriteria
+      ? '<div class="inbox-no-results"><strong>Nenhuma conversa corresponde a essa busca.</strong><span>Tente remover um filtro ou usar outros termos.</span></div>'
+      : '<div class="inbox-no-results"><strong>Suas conversas aparecerão aqui.</strong><span>Quando houver mensagens na sua conta, você poderá pesquisar e organizar os atendimentos neste espaço.</span></div>';
     return;
   }
 
@@ -346,10 +355,11 @@ function renderInbox() {
     const time = lastMessage?.time || "";
     const unread = conversation.unread ? '<span class="unread-dot" aria-label="Não lida"></span>' : "";
     const urgency = `<span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>`;
+    const state = conversation.status === "resolved" ? '<span class="inbox-state">Resolvida</span>' : conversation.needsReply ? '<span class="inbox-state">Aguardando resposta</span>' : "";
     return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}">
       <span class="contact-avatar ${conversation.color}">${escapeHtml(conversation.initials)}</span>
       <span class="inbox-preview"><strong>${escapeHtml(conversation.name)}</strong><span>${escapeHtml(lastMessage?.text || "Sem mensagens")}</span></span>
-      <span class="inbox-item-meta"><time>${time}</time>${urgency}${unread}</span>
+      <span class="inbox-item-meta"><time>${time}</time>${urgency}${state}${unread}</span>
     </button>`;
   }).join("");
 
@@ -750,17 +760,17 @@ function updateDashboardCounts() {
 }
 
 function setMessageFilter(filter) {
-  activeFilter = ["urgent", "unread", "waiting", "resolved"].includes(filter) ? filter : "all";
-  if (inboxFilter) inboxFilter.value = activeFilter;
+  activeFilters.clear();
+  if (["urgent", "unread", "waiting", "resolved"].includes(filter)) activeFilters.add(filter);
+  inboxFilterButtons.forEach((button) => button.setAttribute("aria-pressed", String(activeFilters.has(button.dataset.inboxFilter))));
   renderInbox();
-  if (filterTitle) filterTitle.textContent = ({
-    urgent: "Mensagens urgentes", unread: "Mensagens não lidas",
-    waiting: "Mensagens aguardando retorno", resolved: "Mensagens resolvidas"
-  }[activeFilter] || "Todas as conversas");
-  if (filterDescription) filterDescription.textContent = activeFilter === "all"
-    ? "Exibindo as conversas da sua conta."
-    : `Filtro aplicado: ${filterTitle.textContent.toLocaleLowerCase("pt-BR")}.`;
-  if (clearFilterButton) clearFilterButton.hidden = activeFilter === "all";
+  const names = { urgent: "urgentes", unread: "não lidas", waiting: "aguardando retorno", resolved: "resolvidas" };
+  const activeNames = [...activeFilters].map((key) => names[key]);
+  if (filterTitle) filterTitle.textContent = activeNames.length ? `Mensagens ${activeNames[0]}` : "Todas as conversas";
+  if (filterDescription) filterDescription.textContent = activeNames.length
+    ? `Filtro aplicado: ${activeNames.join(", ")}.`
+    : "Exibindo as conversas da sua conta.";
+  if (clearFilterButton) clearFilterButton.hidden = activeFilters.size === 0;
 }
 
 function showPage(page, filter = null) {
@@ -780,7 +790,17 @@ navLinks.forEach((link) => link.addEventListener("click", (event) => {
   showPage(link.dataset.page, link.dataset.filter || null);
 }));
 clearFilterButton?.addEventListener("click", () => setMessageFilter("all"));
-inboxFilter?.addEventListener("change", () => setMessageFilter(inboxFilter.value));
+inboxFilterButtons.forEach((button) => button.addEventListener("click", () => {
+  const filter = button.dataset.inboxFilter;
+  if (!["urgent", "unread", "waiting", "resolved"].includes(filter)) return;
+  if (activeFilters.has(filter)) activeFilters.delete(filter);
+  else activeFilters.add(filter);
+  inboxFilterButtons.forEach((item) => item.setAttribute("aria-pressed", String(activeFilters.has(item.dataset.inboxFilter))));
+  renderInbox();
+  if (filterTitle) filterTitle.textContent = activeFilters.size ? "Filtros aplicados" : "Todas as conversas";
+  if (filterDescription) filterDescription.textContent = activeFilters.size ? "Os filtros selecionados são combinados entre si." : "Exibindo as conversas da sua conta.";
+  if (clearFilterButton) clearFilterButton.hidden = activeFilters.size === 0;
+}));
 inboxSearch?.addEventListener("input", renderInbox);
 
 document.querySelector("#contact-favorite")?.addEventListener("click", async () => {
