@@ -252,3 +252,13 @@ body.dashboard-body { min-height: 100vh; background: var(--dash-bg); }
 .automation-footer p { margin: .25rem 0 0; color: var(--dash-muted); font-size: .72rem; }
 .automation-settings-link { flex: 0 0 auto; text-decoration: none; }
 @media (max-width: 650px) { .automation-rules { grid-template-columns: minmax(0, 1fr); } .automation-footer { align-items: stretch; flex-direction: column; } .automation-settings-link { align-self: flex-start; } }
+
+.contact-create-panel { margin: 0 0 1.1rem; padding: 1rem; background: var(--dash-surface); border: 1px solid var(--dash-border); border-radius: .9rem; box-shadow: var(--dash-shadow); }
+.contact-create-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: .85rem; }
+.contact-create-form label { display: grid; gap: .3rem; color: var(--dash-muted); font-size: .72rem; }
+.contact-create-form input, .contact-create-form select, .contact-create-form textarea { width: 100%; min-width: 0; padding: .62rem .7rem; color: var(--dash-text); background: #fff; border: 1px solid var(--dash-border); border-radius: .65rem; font: inherit; font-size: .78rem; }
+.contact-create-form textarea { resize: vertical; }
+.contact-create-notes { grid-column: 1 / -1; }
+.contact-create-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.contact-card-details { display: grid; gap: .2rem; margin-top: .55rem; color: var(--dash-muted); font-size: .7rem; overflow-wrap: anywhere; }
+@media (max-width: 650px) { .contact-create-form { grid-template-columns: 1fr; } .contact-create-notes, .contact-create-actions { grid-column: auto; } .contact-create-actions .primary-button { width: 100%; } }
