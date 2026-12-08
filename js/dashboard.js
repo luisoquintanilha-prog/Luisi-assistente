@@ -15,37 +15,10 @@ const pageNames = {
   settings: "Configurações"
 };
 
-const demoConversations = [
-  { id: "ana", name: "Ana Souza", initials: "AS", color: "", urgency: "urgent", unread: true, needsReply: true, favorite: true, priority: "vip", status: "open", mode: "automatic", category: "Faculdade", messages: [
-    { from: "contact", text: "Oii! Tudo bem? Você consegue me ajudar com uma dúvida sobre o trabalho?", time: "14:20" },
-    { from: "contact", text: "Preciso entregar ainda hoje.", time: "14:32" }
-  ]},
-  { id: "pedro", name: "Pedro Lima", initials: "PL", color: "copper", urgency: "normal", unread: true, needsReply: true, favorite: false, priority: "priority", status: "open", mode: "automatic", category: "Trabalho", messages: [
-    { from: "contact", text: "Enviei os arquivos que você pediu.", time: "13:48" }
-  ]},
-  { id: "marina", name: "Marina Costa", initials: "MC", color: "gold", urgency: "calm", unread: false, needsReply: false, favorite: true, priority: "none", status: "open", mode: "manual", category: "Amigos", messages: [
-    { from: "contact", text: "Quando puder, me chama! Queria combinar uma coisa com você.", time: "12:15" },
-    { from: "owner", text: "Claro! Assim que eu terminar aqui te respondo.", time: "12:40" }
-  ]},
-  { id: "rafael", name: "Rafael Alves", initials: "RA", color: "", urgency: "normal", unread: false, needsReply: true, favorite: false, priority: "none", status: "open", mode: "manual", category: "Pessoal", messages: [
-    { from: "contact", text: "Estou aguardando seu retorno sobre aquele assunto.", time: "Ontem" }
-  ]},
-  { id: "beatriz", name: "Beatriz Melo", initials: "BM", color: "gold", urgency: "urgent", unread: true, needsReply: false, favorite: false, priority: "vip", status: "open", mode: "automatic", category: "Família", messages: [
-    { from: "contact", text: "Luis, pode falar comigo assim que possível?", time: "11:06" }
-  ]},
-  { id: "gabriel", name: "Gabriel Rocha", initials: "GR", color: "copper", urgency: "urgent", unread: false, needsReply: false, favorite: false, priority: "priority", status: "open", mode: "automatic", category: "Faculdade", messages: [
-    { from: "contact", text: "A apresentação mudou de horário. Precisamos alinhar isso.", time: "10:42" }
-  ]},
-  { id: "carol", name: "Carolina Dias", initials: "CD", color: "", urgency: "normal", unread: true, needsReply: false, favorite: false, priority: "none", status: "resolved", mode: "automatic", category: "Compromissos", messages: [
-    { from: "contact", text: "Obrigada pela ajuda! Deu tudo certo.", time: "Ontem" },
-    { from: "owner", text: "Que bom! Fico feliz em ajudar.", time: "Ontem" }
-  ]},
-  { id: "lucas", name: "Lucas Martins", initials: "LM", color: "copper", urgency: "calm", unread: false, needsReply: false, favorite: false, priority: "none", status: "resolved", mode: "automatic", category: "Outros", messages: [
-    { from: "contact", text: "Perfeito, era só isso mesmo. Valeu!", time: "Segunda" },
-    { from: "owner", text: "Por nada! Até mais.", time: "Segunda" }
-  ]}
-];
-
+let workspaceContacts = [];
+let workspaceConversations = [];
+let workspaceUserId = null;
+let workspaceLoadInProgress = false;
 let activeConversationId = null;
 let activeFilter = "all";
 const urgencyLabels = { urgent: "Urgente", normal: "Normal", calm: "Sem pressa" };
@@ -118,6 +91,7 @@ async function loadCategoriesForUser(expectedUserId) {
     renderCategoryManager();
     renderContacts();
     renderThread();
+    if (workspaceUserId === user.id) await loadWorkspaceData(user.id);
     if (categoryFeedback) categoryFeedback.textContent = "Categorias sincronizadas com sua conta.";
   } catch (error) {
     console.error("Luisi categories load:", error);
@@ -132,20 +106,155 @@ categorySupabase?.auth.onAuthStateChange((event, session) => {
     categoryUserId = null;
     categoryRecords = [];
     contactCategories = [...defaultContactCategories];
+    workspaceUserId = null;
+    workspaceContacts = [];
+    workspaceConversations = [];
+    activeConversationId = null;
     renderCategoryManager();
+    renderInbox();
+    renderThread();
     renderContacts();
+    updateDashboardCounts();
     return;
   }
   if (session?.user && ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event)) {
-    queueMicrotask(() => loadCategoriesForUser(session.user.id));
+    queueMicrotask(async () => { await loadCategoriesForUser(session.user.id); await loadWorkspaceData(session.user.id); });
   }
 });
 const categoryForm = document.querySelector("#category-form");
 const categoryInput = document.querySelector("#new-category-name");
 const categoryFeedback = document.querySelector("#category-feedback");
 
+function initialsForName(name) {
+  return String(name || "?").trim().split(/\\s+/).slice(0, 2).map((part) => part[0] || "").join("").toLocaleUpperCase("pt-BR");
+}
+
+function formatMessageTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  return sameDay ? date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) :
+    date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+function workspaceErrorMessage(error) {
+  console.error("Luisi workspace load:", error);
+  if (error?.code === "42501" || error?.code === "PGRST301") return "O acesso aos dados foi bloqueado. Confira as permissões da sua conta.";
+  if (error?.message?.toLowerCase().includes("fetch")) return "Não foi possível conectar ao Supabase. Verifique sua internet.";
+  return "Não foi possível carregar seus contatos e conversas. Tente atualizar a página.";
+}
+
+async function loadWorkspaceData(expectedUserId) {
+  if (!categorySupabase || workspaceLoadInProgress) return;
+  workspaceLoadInProgress = true;
+  try {
+    const { data: authData, error: authError } = await categorySupabase.auth.getUser();
+    if (authError) throw authError;
+    const user = authData?.user;
+    if (!user || user.id !== expectedUserId) return;
+
+    const [contactsResult, conversationsResult, messagesResult] = await Promise.all([
+      categorySupabase.from("contacts").select("id, user_id, name, phone, category_id, favorite, priority, notes, created_at").eq("user_id", user.id).order("name", { ascending: true }),
+      categorySupabase.from("conversations").select("id, user_id, contact_id, urgency, status, mode, needs_reply, unread, created_at, updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }),
+      categorySupabase.from("messages").select("id, user_id, conversation_id, sender, content, created_at").eq("user_id", user.id).order("created_at", { ascending: true })
+    ]);
+    if (contactsResult.error) throw contactsResult.error;
+    if (conversationsResult.error) throw conversationsResult.error;
+    if (messagesResult.error) throw messagesResult.error;
+
+    const { data: checkData, error: checkError } = await categorySupabase.auth.getUser();
+    if (checkError) throw checkError;
+    if (checkData?.user?.id !== user.id) return;
+
+    const categoryNames = new Map(categoryRecords.map((item) => [item.id, item.name]));
+    const contactsById = new Map((contactsResult.data || []).map((contact) => [contact.id, {
+      id: contact.id,
+      name: contact.name,
+      initials: initialsForName(contact.name),
+      color: "",
+      phone: contact.phone || "",
+      notes: contact.notes || "",
+      favorite: Boolean(contact.favorite),
+      priority: contact.priority || "none",
+      categoryId: contact.category_id,
+      category: categoryNames.get(contact.category_id) || "Sem categoria",
+      conversation: null
+    }]));
+    const messagesByConversation = new Map();
+    (messagesResult.data || []).forEach((message) => {
+      if (!messagesByConversation.has(message.conversation_id)) messagesByConversation.set(message.conversation_id, []);
+      messagesByConversation.get(message.conversation_id).push({
+        id: message.id,
+        from: message.sender,
+        text: message.content || "",
+        time: formatMessageTime(message.created_at),
+        createdAt: message.created_at
+      });
+    });
+
+    workspaceConversations = (conversationsResult.data || []).map((row) => {
+      const contact = contactsById.get(row.contact_id);
+      if (!contact) return null;
+      const messages = messagesByConversation.get(row.id) || [];
+      const conversation = {
+        id: row.id,
+        contactId: row.contact_id,
+        name: contact.name,
+        initials: contact.initials,
+        color: contact.color,
+        urgency: ["urgent", "normal", "calm"].includes(row.urgency) ? row.urgency : "normal",
+        unread: Boolean(row.unread),
+        needsReply: Boolean(row.needs_reply),
+        favorite: contact.favorite,
+        priority: contact.priority,
+        status: row.status || "open",
+        mode: row.mode || "automatic",
+        category: contact.category,
+        messages
+      };
+      if (!contact.conversation) contact.conversation = conversation;
+      return conversation;
+    }).filter(Boolean);
+    workspaceContacts = [...contactsById.values()];
+    workspaceUserId = user.id;
+
+    if (activeConversationId && !workspaceConversations.some((item) => item.id === activeConversationId)) activeConversationId = null;
+    renderInbox();
+    renderThread();
+    renderContacts();
+    updateDashboardCounts();
+    const recentList = document.querySelector(".conversation-list");
+    if (recentList) {
+      const recent = workspaceConversations.slice(0, 4);
+      recentList.innerHTML = recent.length ? recent.map((item) => {
+        const last = item.messages[item.messages.length - 1];
+        return `<button class="conversation" type="button" data-recent-conversation="${item.id}">
+          <span class="contact-avatar ${item.color}">${item.initials}</span>
+          <span class="conversation-info"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(last?.text || "Conversa sem mensagens")}</span></span>
+          <span class="conversation-meta"><span>${formatMessageTime(last?.createdAt || "")}</span><span class="pill ${urgencyClasses[item.urgency]}">${urgencyLabels[item.urgency]}</span></span>
+        </button>`;
+      }).join("") : '<p class="empty-state">Suas conversas recentes aparecerão aqui quando houver registros.</p>';
+      recentList.querySelectorAll("[data-recent-conversation]").forEach((button) => button.addEventListener("click", () => {
+        showPage("messages");
+        selectConversation(button.dataset.recentConversation);
+      }));
+    }
+    const demoNotice = document.querySelector(".demo-notice");
+    if (demoNotice) demoNotice.innerHTML = '<span aria-hidden="true">ⓘ</span><span><strong>Dados da sua conta:</strong> contatos, conversas e mensagens carregados do Supabase. O envio pelo WhatsApp ainda não está conectado.</span>';
+    if (inboxFeedback) inboxFeedback.textContent = "Contatos e conversas sincronizados com sua conta.";
+  } catch (error) {
+    if (inboxFeedback) inboxFeedback.textContent = workspaceErrorMessage(error);
+    const recentList = document.querySelector(".conversation-list");
+    if (recentList) recentList.innerHTML = '<p class="empty-state">Não foi possível carregar as conversas.</p>';
+  } finally {
+    workspaceLoadInProgress = false;
+  }
+}
+
 function getConversation(id) {
-  return demoConversations.find((conversation) => conversation.id === id);
+  return workspaceConversations.find((conversation) => conversation.id === id);
 }
 
 function matchesFilter(conversation, filter) {
@@ -159,7 +268,7 @@ function matchesFilter(conversation, filter) {
 function renderInbox() {
   if (!inboxList) return;
   const query = (inboxSearch?.value || "").trim().toLocaleLowerCase("pt-BR");
-  const filtered = demoConversations.filter((conversation) => {
+  const filtered = workspaceConversations.filter((conversation) => {
     const text = conversation.messages.map((message) => message.text).join(" ").toLocaleLowerCase("pt-BR");
     const matchesSearch = !query || conversation.name.toLocaleLowerCase("pt-BR").includes(query) || text.includes(query);
     return matchesSearch && matchesFilter(conversation, activeFilter);
@@ -168,10 +277,10 @@ function renderInbox() {
   if (inboxCount) inboxCount.textContent = activeFilter === "all" ? "Conversas" : ({
     urgent: "Urgentes", unread: "Não lidas", waiting: "Aguardando retorno", resolved: "Resolvidas"
   }[activeFilter] || "Conversas");
-  if (inboxCountDetail) inboxCountDetail.textContent = `${filtered.length} de ${demoConversations.length}`;
+  if (inboxCountDetail) inboxCountDetail.textContent = `${filtered.length} de ${workspaceConversations.length}`;
 
   if (!filtered.length) {
-    inboxList.innerHTML = '<p class="inbox-no-results">Nenhuma conversa encontrada com esses critérios.</p>';
+    inboxList.innerHTML = '<p class="inbox-no-results">Nenhuma conversa encontrada. Quando houver mensagens na sua conta, elas aparecerão aqui.</p>';
     return;
   }
 
@@ -179,7 +288,7 @@ function renderInbox() {
     const lastMessage = conversation.messages[conversation.messages.length - 1];
     const time = lastMessage?.time || "";
     const unread = conversation.unread ? '<span class="unread-dot" aria-label="Não lida"></span>' : "";
-    const urgency = `<span class="pill ${urgencyClasses[conversation.urgency]}">${urgencyLabels[conversation.urgency]}</span>`;
+    const urgency = `<span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>`;
     return `<button type="button" class="inbox-item ${conversation.unread ? "unread" : ""}" data-conversation-id="${conversation.id}" aria-current="${activeConversationId === conversation.id ? "true" : "false"}">
       <span class="contact-avatar ${conversation.color}">${conversation.initials}</span>
       <span class="inbox-preview"><strong>${conversation.name}</strong><span>${lastMessage?.text || "Sem mensagens"}</span></span>
@@ -224,7 +333,7 @@ function renderThread() {
   }
 
   document.querySelector("#thread-tags").innerHTML = `
-    <span class="pill ${urgencyClasses[conversation.urgency]}">${urgencyLabels[conversation.urgency]}</span>
+    <span class="pill ${urgencyClasses[conversation.urgency] || urgencyClasses.normal}">${urgencyLabels[conversation.urgency] || "Não classificada"}</span>
     <span class="pill pill-calm">${escapeHtml(conversation.category)}</span>
     ${conversation.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
     ${conversation.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[conversation.priority]}</span>` : ""}
@@ -256,7 +365,7 @@ function selectConversation(id) {
   renderThread();
   renderContacts();
   updateDashboardCounts();
-  if (inboxFeedback && conversation) inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada. Ao abrir, ela foi marcada como lida.`;
+  if (inboxFeedback && conversation) inboxFeedback.textContent = `Conversa com ${conversation.name} selecionada. A atualização de leitura será sincronizada na próxima etapa.`;
 }
 
 function renderCategoryManager() {
@@ -313,7 +422,8 @@ function renderCategoryManager() {
         if (error) throw error;
         categoryRecords = categoryRecords.map((item) => item.id === record.id ? data : item);
         contactCategories = categoryRecords.map((item) => item.name);
-        demoConversations.forEach((contact) => { if (contact.category === oldName) contact.category = cleanName; });
+        workspaceContacts.forEach((contact) => { if (contact.category === oldName) contact.category = cleanName; });
+        workspaceConversations.forEach((item) => { if (item.category === oldName) item.category = cleanName; });
         renderCategoryManager();
         renderContacts();
         renderThread();
@@ -334,7 +444,7 @@ function renderCategoryManager() {
         if (categoryFeedback) categoryFeedback.textContent = "Aguarde a sincronização das categorias e tente novamente.";
         return;
       }
-      if (!window.confirm(`Excluir a categoria "${name}"? Os contatos de demonstração que usam essa categoria serão reclassificados localmente.`)) return;
+      if (!window.confirm(`Excluir a categoria "${name}"? Se houver contatos vinculados, o banco poderá impedir a exclusão para preservar esses vínculos.`)) return;
 
       button.disabled = true;
       try {
@@ -347,11 +457,11 @@ function renderCategoryManager() {
         categoryRecords = categoryRecords.filter((item) => item.id !== record.id);
         contactCategories = categoryRecords.map((item) => item.name);
         const fallback = contactCategories[0] || "Sem categoria";
-        demoConversations.forEach((contact) => { if (contact.category === name) contact.category = fallback; });
+        workspaceContacts.forEach((contact) => { if (contact.category === name) contact.category = fallback; });
         renderCategoryManager();
         renderContacts();
         renderThread();
-        if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" excluída. Os dados fictícios foram ajustados apenas nesta demonstração.`;
+        if (categoryFeedback) categoryFeedback.textContent = `Categoria "${name}" excluída.`;
       } catch (error) {
         console.error("Luisi category delete:", error);
         if (categoryFeedback) categoryFeedback.textContent = categoryErrorMessage(error);
@@ -364,7 +474,7 @@ function renderCategoryManager() {
 function renderContacts() {
   if (!contactsGrid) return;
   const filter = contactsFilter?.value || "all";
-  const list = demoConversations.filter((contact) => {
+  const list = workspaceContacts.filter((contact) => {
     if (filter === "favorite") return contact.favorite;
     if (filter === "priority") return contact.priority === "priority";
     if (filter === "vip") return contact.priority === "vip";
@@ -377,12 +487,13 @@ function renderContacts() {
       <div class="contact-labels">
         ${contact.favorite ? '<span class="pill pill-favorite">★ Favorito</span>' : ""}
         ${contact.priority !== "none" ? `<span class="pill pill-contact-priority">${contactPriorityLabels[contact.priority]}</span>` : ""}
-        <span class="pill ${urgencyClasses[contact.urgency]}">${urgencyLabels[contact.urgency]} · mensagem</span>
+        ${contact.conversation ? `<span class="pill ${urgencyClasses[contact.conversation.urgency]}">${urgencyLabels[contact.conversation.urgency]}</span>` : '<span class="pill pill-calm">Sem conversa</span>'}
       </div>
-      <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.id}">Abrir conversa</button>
+      <button class="secondary-button contact-open-button" type="button" data-open-contact="${contact.conversation?.id || ""}" ${contact.conversation ? "" : "disabled"}>${contact.conversation ? "Abrir conversa" : "Ainda sem conversa"}</button>
     </article>
   `).join("") || '<p class="inbox-no-results">Nenhum contato corresponde a esse filtro.</p>';
   contactsGrid.querySelectorAll("[data-open-contact]").forEach((button) => {
+    if (!button.dataset.openContact) return;
     button.addEventListener("click", () => {
       showPage("messages");
       selectConversation(button.dataset.openContact);
@@ -392,10 +503,10 @@ function renderContacts() {
 
 function updateDashboardCounts() {
   const counts = {
-    urgent: demoConversations.filter((item) => item.urgency === "urgent" && item.status !== "resolved").length,
-    unread: demoConversations.filter((item) => item.unread).length,
-    waiting: demoConversations.filter((item) => item.needsReply && item.status !== "resolved").length,
-    resolved: demoConversations.filter((item) => item.status === "resolved").length
+    urgent: workspaceConversations.filter((item) => item.urgency === "urgent" && item.status !== "resolved").length,
+    unread: workspaceConversations.filter((item) => item.unread).length,
+    waiting: workspaceConversations.filter((item) => item.needsReply && item.status !== "resolved").length,
+    resolved: workspaceConversations.filter((item) => item.status === "resolved").length
   };
   const selectors = {
     urgent: '[data-filter="urgent"] .stat-number',
@@ -420,7 +531,7 @@ function setMessageFilter(filter) {
     waiting: "Mensagens aguardando retorno", resolved: "Mensagens resolvidas"
   }[activeFilter] || "Todas as conversas");
   if (filterDescription) filterDescription.textContent = activeFilter === "all"
-    ? "Exibindo todas as conversas de demonstração."
+    ? "Exibindo as conversas da sua conta."
     : `Filtro aplicado: ${filterTitle.textContent.toLocaleLowerCase("pt-BR")}.`;
   if (clearFilterButton) clearFilterButton.hidden = activeFilter === "all";
 }
@@ -536,8 +647,8 @@ document.querySelector("#thread-resolve")?.addEventListener("click", () => {
   renderInbox();
   updateDashboardCounts();
   if (inboxFeedback) inboxFeedback.textContent = conversation.status === "resolved"
-    ? `Conversa com ${conversation.name} encerrada na demonstração.`
-    : `Conversa com ${conversation.name} reaberta na demonstração.`;
+    ? `Conversa com ${conversation.name} encerrada nesta sessão. A sincronização das alterações será habilitada na próxima etapa.`
+    : `Conversa com ${conversation.name} reaberta nesta sessão. A sincronização das alterações será habilitada na próxima etapa.`;
 });
 
 document.querySelector("#reply-form")?.addEventListener("submit", (event) => {
@@ -554,7 +665,7 @@ document.querySelector("#reply-form")?.addEventListener("submit", (event) => {
   renderThread();
   renderInbox();
   updateDashboardCounts();
-  if (inboxFeedback) inboxFeedback.textContent = "Resposta adicionada ao histórico de demonstração. Nenhuma mensagem foi enviada.";
+  if (inboxFeedback) inboxFeedback.textContent = "Resposta adicionada apenas à visualização desta sessão. Nenhuma mensagem foi enviada pelo WhatsApp.";
 });
 
 menuButton?.addEventListener("click", () => {
